@@ -2,16 +2,18 @@
 
 Open the [published site](https://aryawuyitong.github.io/local-llm-telemetry-dashboard/). It serves only this static `portal/` directory; the local helper and model stay on each learner's computer. The Lab Helper serves this same directory from the learner's laptop; `lab.js` and `lab.css` switch on setup, downloads, the assistant and My lab only there, when the page has the helper's launch token.
 
-The Deploy view now gives the complete sequence for a real experiment: install Ollama and Python, download and open the repository folder, enter `agent/`, create the Python environment, start the private helper, download a suitable model, run the benchmark there, and import its JSON here. Learners who only want lessons, quizzes, or synthetic example results can stay on the public site without installing anything.
+`lab-data.js`, `preview-data.js`, `catalog-data.js` and `measured-data.js` are generated from `agent/skill` and `evaluation/measurements` by `scripts/sync_portal_data.py`. Edit the source files, then rerun that script.
 
-`lab-data.js` is generated from `agent/skill` by `scripts/sync_portal_data.py`; edit the agent's files, then rerun that script.
+A buildless, dependency-free site. The public website shows these pages:
 
-A buildless, dependency-free teaching and interpretation interface. It has four views:
+- **Home:** what the lab is, a memory picker that suggests a starting model, the download, and help for a pasted error.
+- **Start guide:** from the download to the lab opening, one screen at a time, for Mac and for Windows.
+- **Demo:** a click-through of the lab's setup, chat and comparison, replaying recordings from a real Mac. Nothing is installed.
+- **Catalog:** every setup, model and app with its exact commands, costs and undo.
+- **Learn:** four hands-on tools (will it fit, feel the speed, follow one question, read an approval card) and a glossary.
+- **Results:** what real laptops measured, from shared anonymous files, plus local JSON imports with median and range charts.
 
-- **Learn:** six concept explanations and an optional ten-item pre/post knowledge check.
-- **Deploy:** manual Windows and macOS instructions, with commands learners run themselves in their own account.
-- **Predict & Run:** numeric TPS/RAM hypotheses and a controlled benchmark protocol.
-- **Results:** local JSON imports, device/model/prompt/data-kind filters, four metric summaries, median/range SVG charts, per-session conditions, source methods, quality flags, and prediction comparisons.
+When the Lab Helper serves the same files from a laptop, the menu becomes **Set up, Catalog, Use it, Measure, My lab, Learn**, and the setup steps, the assistant, the chat and the measurements work.
 
 ## Preview
 

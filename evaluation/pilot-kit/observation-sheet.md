@@ -17,7 +17,7 @@ Tick each stage as the participant finishes it. Write where they paused for more
 | Download the model | | | |
 | Check that everything is in place | | | |
 | Say hello | | | |
-| Guess, then measure (Predict & Run) | | | |
+| Guess, then measure (Measure page) | | | |
 | Looked at My lab | | | |
 
 Total help requests: ______  Operator typed a command: yes / no (if yes, the pilot does not count as completed without operator commands)
