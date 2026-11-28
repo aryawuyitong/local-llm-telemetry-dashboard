@@ -875,7 +875,7 @@ class Lab:
             add("last_failure", "Last failed step", "warn", f"{failed[-1]['action']}: {_safe_text(failed[-1]['error'])}", goto=None)
         problems = sum(1 for c in checks if c["status"] in {"bad", "warn"})
         try:
-            self._log_change(f"Ran the health check: {problems} to look at.", kind="check")
+            self._log_change("Ran the health check: " + ("nothing to fix." if not problems else f"{problems} thing{'s' if problems != 1 else ''} to look at."), kind="check")
         except OSError:
             pass
         return {"checks": checks, "problems": problems, "when": time.strftime("%Y-%m-%d %H:%M")}

@@ -281,6 +281,20 @@ class Toolbox:
                             "An approval card has been added below your reply. Tell the learner to approve it there; do not write a command for it."}
         return self.measure_now(model, repeats=repeats, guess_tps=guess_tps, guess_ram_gb=guess_ram_gb)
 
+    UNLOAD_WAIT_S = 6.0
+
+    def _unload_others(self, client, model: str) -> None:
+        """Ask Ollama to free every other model's memory and wait briefly for it to happen. Files stay on disk."""
+        try:
+            for other in client.loaded_models():
+                if other != model:
+                    client.unload(other)
+            deadline = time.monotonic() + self.UNLOAD_WAIT_S
+            while time.monotonic() < deadline and any(m != model for m in client.loaded_models()):
+                time.sleep(0.25)
+        except (LLMError, OSError, ValueError):
+            pass  # the check after this decides whether the measurement can go ahead
+
     def measure_now(self, model: str, repeats: int = 3,
                     guess_tps: float | None = None, guess_ram_gb: float | None = None) -> dict:
         """Really run the measurement. The helper calls this after the learner approves the step;
@@ -290,12 +304,17 @@ class Toolbox:
         try:
             validate_tool_args("run_benchmark", args)
             provenance = self.ensure_model_ready(model)
-            if ChatClient(self.settings.base_url, model).metadata(self.settings.runtime)["other_models_resident"]:
-                raise RuntimeError(
-                    "Another Ollama model is still loaded, so this benchmark would mix their memory use. "
-                    "In your terminal, run ollama ps, then ollama stop MODEL_NAME for the other model listed there. "
-                    "Return here and try again. This only unloads it from memory; it does not delete the model."
-                )
+            client = ChatClient(self.settings.base_url, model)
+            if client.metadata(self.settings.runtime)["other_models_resident"]:
+                # Another model in memory would be counted in this one's numbers. The learner has approved the
+                # measurement, so free that memory here, as Compare does, instead of sending them to a terminal.
+                self._unload_others(client, model)
+                if client.metadata(self.settings.runtime)["other_models_resident"]:
+                    raise RuntimeError(
+                        "Another model is still in memory, and the lab couldn't unload it, so this measurement would mix their memory use. "
+                        "Quit Ollama from its menu bar or system tray icon, open it again, then try again. "
+                        "This only frees memory; it does not delete any model."
+                    )
             if not _BENCHMARK_LOCK.acquire(blocking=False):
                 return {"error": "A benchmark is already running; wait for it to finish.", "busy": True}
             try:

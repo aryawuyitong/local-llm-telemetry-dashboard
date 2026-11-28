@@ -104,12 +104,26 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(out["model_digest"], "a" * 64)
         self.assertIn("not independently verified", out["provenance"])
 
-    def test_other_resident_model_stops_before_creating_partial_session(self):
+    def test_another_model_in_memory_is_unloaded_before_measuring(self):
+        loaded = ["qwen2.5:1.5b"]
+        with mock.patch.object(tools_mod.ChatClient, "metadata", side_effect=lambda runtime: {"other_models_resident": bool(loaded)}), \
+             mock.patch.object(tools_mod.ChatClient, "loaded_models", side_effect=lambda: list(loaded)), \
+             mock.patch.object(tools_mod.ChatClient, "unload", side_effect=lambda tag: loaded.remove(tag)) as unload, \
+             mock.patch.object(tools_mod.collector, "run_benchmark", return_value={"runs": 9}) as run:
+            self.tb.run_benchmark("qwen2.5:0.5b")
+        unload.assert_called_once_with("qwen2.5:1.5b")
+        run.assert_called_once()
+
+    def test_a_model_that_will_not_unload_stops_before_creating_a_partial_session(self):
         with mock.patch.object(tools_mod.ChatClient, "metadata", return_value={"other_models_resident": True}), \
+             mock.patch.object(tools_mod.ChatClient, "loaded_models", return_value=["qwen2.5:1.5b"]), \
+             mock.patch.object(tools_mod.ChatClient, "unload"), \
+             mock.patch.object(tools_mod.Toolbox, "UNLOAD_WAIT_S", 0.3), \
              mock.patch.object(tools_mod.collector, "run_benchmark") as run:
             result = self.tb.run_benchmark("qwen2.5:0.5b")
         self.assertTrue(result["supported_stop"])
-        self.assertIn("ollama stop MODEL_NAME", result["error"])
+        self.assertIn("couldn't unload it", result["error"])
+        self.assertNotIn("terminal", result["error"])  # never send a beginner to a terminal for this
         run.assert_not_called()
 
     def test_unknown_model_paths_and_tag_aliases_are_not_executed(self):

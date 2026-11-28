@@ -278,7 +278,7 @@ class LabLogic(unittest.TestCase):
             lab._run_job({"action": "benchmark", "args": {"model": "qwen2.5:1.5b"}})
         items = lab.changes()["changes"]
         self.assertEqual([c["kind"] for c in items], ["check", "check"])
-        self.assertIn("22.4 tokens/s", items[1]["what"])
+        self.assertIn("22 tokens per second", items[1]["what"])
         self.assertTrue(all(c["undo_model"] is None for c in items))
 
     def test_assistant_activity_names_tools_but_never_the_message(self):

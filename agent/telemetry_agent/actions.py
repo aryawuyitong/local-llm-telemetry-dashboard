@@ -250,7 +250,7 @@ REGISTRY: dict[str, Action] = {a.id: a for a in [
            log=lambda a, r, done: f"Said hello to {a.get('model')}" + (f" and it replied in {r.get('seconds')} s." if done else ".")),
     Action("benchmark", lambda c: f"Measure {c['name']}", args=frozenset({"model", "repeats", "guess_tps", "guess_ram_gb"}),
            run="_do_benchmark", how="api", describe=_benchmark,
-           log=lambda a, r, done: f"Measured {a.get('model')}" + (f": {r.get('median_tps')} tokens/s, peak {round(r.get('peak_ram_mb') or 0)} MiB." if done else ".")),
+           log=lambda a, r, done: f"Measured {a.get('model')}" + (f": {round(r.get('median_tps') or 0)} tokens per second, peak memory {round(r.get('peak_ram_mb') or 0)} MiB." if done else ".")),
     Action("remove_model", lambda c: f"Remove {c['name']}", args=frozenset({"model"}), run="_do_remove_model", how="api", describe=_remove),
     # The second provider. Same card, log and undo; the command shown is the command run.
     Action("install_app", lambda c: f"Install {c['name']}", args=frozenset({"app"}), run="_do_install_app", describe=_install_app),

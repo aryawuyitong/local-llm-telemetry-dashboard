@@ -45,12 +45,14 @@ async function api(path, body) {
   const j = await r.json().catch(() => ({ error: `Unexpected response (${r.status})` }));
   if (!r.ok) {
     if (r.status === 401) {
-      $('#connection-lost').hidden = false;
-      throw new Error('This tab belongs to an earlier Lab Helper session. Open the new private link printed when you restarted the helper.');
+      $('#connection-lost').hidden = true;
+      $('#link-expired').hidden = false;
+      throw new Error('This private link is from an earlier session. Open the newest link in the window where the lab is running.');
     }
     throw new Error(j.error || r.statusText);
   }
   $('#connection-lost').hidden = true;
+  $('#link-expired').hidden = true;
   return j;
 }
 
@@ -706,7 +708,7 @@ function predictStep() {
   p.step = p.step && p.step.args.model === p.model ? p.step : {
     id: 'benchmark', action: 'benchmark', kind: 'action', title: `Measure ${p.model}`,
     why: 'Shows how fast this model really is here. It runs one warm-up, then three fixed questions three times each.',
-    does: 'Keeps your processor and memory busy, which can take a few minutes. Saves the nine results in a file on this laptop, with no name in it.',
+    does: 'Keeps your processor and memory busy, which can take a few minutes. If another model is in memory, the lab unloads it first so the numbers are clean; no file is deleted. Saves the nine results in a file on this laptop, with no name in it.',
     command: null, args: { model: p.model, repeats: 3 }, risk: state.benchmarkRisk,
   };
   return p.step;
@@ -733,19 +735,26 @@ function compareBars(title, c, unit) {
   const off = c.off_by_percent;
   const verdict = Math.abs(off) <= 15 ? 'Within 15%: good intuition.' : `Your guess was ${Math.abs(off)}% too ${off > 0 ? 'high' : 'low'}.`;
   return `<div class="compare"><div class="lbl"><span>${esc(title)}</span><span class="small muted">${esc(verdict)}</span></div>
-    <div class="bar"><span>Guess</span><div class="track"><div class="fill" data-w="${c.guess / max * 100}"></div></div><span class="num">${c.guess} ${unit}</span></div>
-    <div class="bar actual"><span>Actual</span><div class="track"><div class="fill" data-w="${c.actual / max * 100}"></div></div><span class="num">${c.actual} ${unit}</span></div></div>`;
+    <div class="bar"><span>Guess</span><div class="track"><div class="fill" data-w="${c.guess / max * 100}"></div></div><span class="num">${tidy(c.guess)} ${unit}</span></div>
+    <div class="bar actual"><span>Actual</span><div class="track"><div class="fill" data-w="${c.actual / max * 100}"></div></div><span class="num">${tidy(c.actual)} ${unit}</span></div></div>`;
+}
+
+// Numbers a beginner can read: whole numbers from 10 up, one decimal below that, two below 1. Saved files keep full precision.
+function tidy(n) {
+  if (typeof n !== 'number' || !isFinite(n)) return n;
+  const a = Math.abs(n);
+  return String(a >= 10 ? Math.round(n) : a >= 1 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100);
 }
 
 function renderPrediction(r) {
   const pc = r.prediction_check || {};
   const q = `I guessed ${pc.tps ? pc.tps.guess : '?'} tokens/s and ${pc.ram_gb ? pc.ram_gb.guess : '?'} GiB for ${r.model}. ` +
-    `It measured ${r.median_tps} tokens/s and ${pc.ram_gb ? pc.ram_gb.actual : '?'} GiB. Why was my guess off?`;
+    `It measured ${tidy(r.median_tps)} tokens/s and ${pc.ram_gb ? pc.ram_gb.actual : '?'} GiB. Why was my guess off?`;
   $('#pr-result').innerHTML = `<div class="card"><h3>${r.failed_runs === r.runs && r.runs > 0 ? 'Every run failed' : 'Your guess and the real numbers'}: ${esc(r.model)}</h3>
     ${(r.failed_runs || r.partial_runs) ? `<p class="note warn">${r.valid_runs ?? 0} complete, ${r.partial_runs ?? 0} partial, ${r.failed_runs ?? 0} failed. Treat these numbers with care, because some runs did not finish.</p>` : ''}
     ${compareBars('Speed', pc.tps, 'tok/s')}${compareBars('Memory', pc.ram_gb, 'GB')}
-    <div class="kpis">${fact('Wait for the first word', r.median_ttft_ms == null ? 'Unavailable' : `${r.median_ttft_ms} ms`, 'the middle of the runs')}${fact('Warm-up reply', r.warmup_round_trip_s == null ? 'Unavailable' : `${r.warmup_round_trip_s} s`)}
-      ${fact('CPU', r.median_cpu_percent == null ? 'Unavailable' : `${r.median_cpu_percent}%`, 'how busy the processor was; the graphics chip is not counted')}${fact('Peak memory', r.peak_ram_mb == null ? 'Unavailable' : `${Math.round(r.peak_ram_mb)} MiB`)}</div>
+    <div class="kpis">${fact('Wait for the first word', r.median_ttft_ms == null ? 'Unavailable' : `${tidy(r.median_ttft_ms)} ms`, 'the middle of the runs')}${fact('Warm-up reply', r.warmup_round_trip_s == null ? 'Unavailable' : `${tidy(r.warmup_round_trip_s)} s`)}
+      ${fact('CPU', r.median_cpu_percent == null ? 'Unavailable' : `${tidy(r.median_cpu_percent)}%`, 'how busy the processor was; the graphics chip is not counted')}${fact('Peak memory', r.peak_ram_mb == null ? 'Unavailable' : `${Math.round(r.peak_ram_mb)} MiB`)}</div>
     ${r.note ? `<p class="small muted mt">${esc(r.note)}</p>` : ''}
     ${toolChip('run_benchmark', 'saved, and charted below')}
     <div class="actions"><button class="btn" data-ask="${esc(q)}">Ask the assistant why</button><button class="btn" data-goto="measure">See all results</button></div></div>`;
@@ -756,11 +765,12 @@ async function loadResults() {
   try {
     const r = await fetch('/api/results.json', { headers: { 'X-Lab-Token': TOKEN || '' } });
     if (!r.ok) {
-      $('#results-body').innerHTML = `<div class="card lab-note"><div class="lab-figure lab-state-figure" data-figure="plot" data-label="An empty bar chart"></div><p>No measurements yet.</p><button class="btn primary" data-goto="measure">Measure a model</button></div>`;
+      $('#results-body').innerHTML = `<div class="card lab-note"><div class="lab-figure lab-state-figure" data-figure="plot" data-label="An empty bar chart"></div><p>No measurements yet. Approve the measurement card above, and your charts appear here.</p></div>`;
       return;
     }
     window.LocalLabPortal.showSession(await r.text());
     $('#results-body').innerHTML = `<div class="card lab-note"><p>Your latest measurement from this laptop is in the charts below. It stays on your laptop.</p>
+      <p class="small muted">Each measurement gets a new random name, such as <code>device-60a3731c</code>, so a shared file can't be traced to you. Every name you see here is this laptop.</p>
       <p class="small muted">Want to help other students see what a laptop like yours can do? Download the file and send it to the team. It has no name, account or folder path in it, and the lab never sends it for you.</p>
       <div class="actions"><button class="btn" data-download>Download JSON</button><button class="btn" data-goto="mylab">See all measurements</button></div></div>`;
   } catch (e) { $('#results-body').innerHTML = errorHtml(e.message); }
@@ -826,6 +836,8 @@ function traceHtml(trace) {
 async function ask(text, openQuestion = false) {
   text = (text || '').trim();
   if (!text || state.chatBusy) return;
+  // "Ask the assistant" buttons live on other pages, so make sure the answer is on screen.
+  if (!document.documentElement.classList.contains('assistant-open')) setAssistant(true);
   state.chatBusy = true;
   $('#a-send').disabled = true;
   $('#suggest').innerHTML = '';
@@ -1214,7 +1226,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('hashchange', onView);
   let saved = null;
   try { saved = sessionStorage.getItem('labAssistant'); } catch (_) { /* private mode */ }
-  setAssistant(innerWidth >= 1180 && (saved ? saved === '1' : true));
+  // Closed until the student opens it, so each page has its full width; it stays open for the rest of the session once they do.
+  setAssistant(innerWidth >= 1180 && saved === '1');
   renderLaptop();
   api('risks').then(r => { hwStep.risk = r.check_hardware; state.benchmarkRisk = r.benchmark; if (!state.hw) renderLaptop(); }).catch(() => {});
   await refreshStatus();

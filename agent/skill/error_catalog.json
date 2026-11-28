@@ -61,7 +61,7 @@
     },
     {
       "id": "runtime_not_found",
-      "title": "The LLM runtime command isn't found",
+      "title": "The terminal can't find Ollama",
       "patterns": [
         "llama-server: command not found",
         "'llama-server' is not recognized",
@@ -70,10 +70,12 @@
         "'ollama' is not recognized",
         "ollama:? (command )?not found"
       ],
-      "cause": "The terminal can't find the runtime program. It's not on your PATH, or you're in a different folder.",
+      "cause": "Ollama, the program that runs models, isn't installed yet, or this terminal window was opened before it was installed.",
       "fix": [
-        "If you use Ollama (this lab's default), open the Ollama app once, then open a new terminal window.",
-        "If you use llama.cpp, cd into the folder where you unzipped it and run ./llama-server (macOS) or .\\llama-server.exe (Windows)."
+        "Open the Ollama app once: it's in Applications on a Mac and in the Start menu on Windows. If it isn't there, the lab's Set up page walks you through installing it.",
+        "Close this terminal window and open a new one, then try the command again.",
+        "You don't need a terminal for the lab: every step on Set up has an Approve button that does the same thing.",
+        "If the missing command is llama-server, you're using llama.cpp, which this lab doesn't set up. Run it from the folder where you unzipped it."
       ],
       "learn": "runtime"
     },

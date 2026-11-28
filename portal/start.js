@@ -123,7 +123,7 @@
 
   const windowHtml = (title, inner, cls = '') => `<div class="mock ${cls}" aria-hidden="true"><div class="mock-bar"><i></i><i></i><i></i><span>${esc(title)}</span></div>${inner}</div>`;
   const MOCKS = {
-    download: () => windowHtml('Downloads', `<div class="mock-row on"><b class="mock-icon zip"></b>${esc(folder)}.zip<small>about 1 MB</small></div>`),
+    download: () => windowHtml('Downloads', `<div class="mock-row on"><b class="mock-icon zip"></b>${esc(folder)}.zip<small>about 5 MB</small></div>`),
     finder: () => windowHtml(folder, FOLDER.map(([n, dir]) => n === LAUNCHER
       ? `<div class="mock-row on"><b class="mock-icon file"></b>${esc(n)}<small>this one</small></div>`
       : `<div class="mock-row"><b class="mock-icon ${dir ? 'dir' : 'file'}"></b>${esc(n)}</div>`).join('')),
