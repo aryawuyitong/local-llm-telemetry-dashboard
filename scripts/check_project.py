@@ -52,7 +52,7 @@ def main():
     for base in ['agent/telemetry_agent', 'evaluation', 'scripts']:
         for path in (ROOT / base).rglob('*.py'):
             ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
-    for filename in ['README.md','agent/README.md','docs/architecture.md','docs/measurement-protocol.md','docs/validation.md','evaluation/README.md','portal/README.md']:
+    for filename in ['README.md','agent/README.md','docs/architecture.md','docs/manual-setup.md','docs/measurement-protocol.md','docs/reference.md','docs/validation.md','evaluation/README.md','portal/README.md']:
         path = ROOT / filename
         text = path.read_text(encoding="utf-8")
         for target in re.findall(r'\]\(([^)]+)\)', text):
