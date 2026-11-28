@@ -508,15 +508,22 @@ class Lab:
                     del self.jobs[oldest]
             self.jobs[job["id"]] = job
             threading.Thread(target=self._run_job, args=(job,), daemon=True).start()
-            return copy.deepcopy(job)
+            seen = copy.deepcopy(job)
+            seen.pop("settled", None)
+            return seen
 
     def job(self, job_id):
         with self._jobs_lock:
             if not re.fullmatch(r"[a-f0-9]{12}", job_id) or job_id not in self.jobs:
                 raise LookupError("Job not found.")
-            return copy.deepcopy(self.jobs[job_id])
+            seen = copy.deepcopy(self.jobs[job_id])
+        # A finished step still reads as running until its log line is written, so "done" means all of it is finished.
+        if not seen.pop("settled", True) and seen["status"] != "running":
+            seen.update(status="running", error=None, diagnosis=None, warning=None, result=None)
+        return seen
 
     def _run_job(self, job):
+        job["settled"] = False
         try:
             result = getattr(self, REGISTRY[job["action"]].run)(job, **job["args"])
             with self._jobs_lock:
@@ -535,6 +542,7 @@ class Lab:
         finally:
             self._operation_lock.release()
         self._log_job(job)
+        job["settled"] = True
 
     def _log_job(self, job):
         """Record checks and measurements; steps that change the laptop log themselves as they finish."""
@@ -1059,19 +1067,20 @@ class Lab:
                     self._read_usage(talk, usage)
             talk["seconds"] = round(time.perf_counter() - start, 2)
             talk["flagged"] = bool(guardrails.check(talk["text"]))
-            talk["status"] = "stopped" if talk["stop"] else "done"
             if fair:
                 client.unload(talk["model"])
+            # Write the log line before reporting the outcome, so "done" means everything about this reply is finished.
+            if talk["model"] not in self._talked_with:
+                self._talked_with.add(talk["model"])
+                try:
+                    self._log_change(f"You talked with {talk['model']} on the Use it page. Your words aren't saved.", kind="check")
+                except OSError:
+                    pass
+            talk["status"] = "stopped" if talk["stop"] else "done"
         except (ValueError, RuntimeError, OSError, LLMError) as exc:
             talk.update(status="failed", error=_safe_text(exc), seconds=round(time.perf_counter() - start, 2))
         finally:
             self._operation_lock.release()
-        if talk["model"] not in self._talked_with and talk["status"] in {"done", "stopped"}:
-            self._talked_with.add(talk["model"])
-            try:
-                self._log_change(f"You talked with {talk['model']} on the Use it page. Your words aren't saved.", kind="check")
-            except OSError:
-                pass
 
     @staticmethod
     def _read_usage(talk, usage):

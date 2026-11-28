@@ -4,6 +4,8 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -59,6 +61,32 @@ class ChangesLog(unittest.TestCase):
             items = lab.changes()["changes"]
             self.assertEqual([i["what"] for i in items], ["Downloaded m", "Something logged in the meantime", "Removed qwen2.5:0.5b (undo)."])
             self.assertTrue(items[0]["undone"])
+
+
+class DoneMeansLogged(unittest.TestCase):
+    def test_a_step_reads_as_running_until_its_log_line_is_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lab = helper.Lab(Settings(base_url="http://127.0.0.1:9/v1", results_dir=Path(tmp)))
+            reached, release, real = threading.Event(), threading.Event(), lab._log_job
+
+            def slow_log(job):
+                reached.set()
+                release.wait(5)
+                real(job)
+
+            with mock.patch.object(lab, "_log_job", slow_log):
+                job = lab.start_job("check_hardware")
+                self.assertTrue(reached.wait(10))
+                self.assertEqual(lab.job(job["id"])["status"], "running")  # the check is over, but its log line isn't written yet
+                release.set()
+                for _ in range(200):
+                    now = lab.job(job["id"])
+                    if now["status"] != "running":
+                        break
+                    time.sleep(0.01)
+            self.assertEqual(now["status"], "done")
+            self.assertNotIn("settled", now)
+            self.assertTrue(any("hardware" in c["what"].lower() or "laptop" in c["what"].lower() for c in lab.changes()["changes"]))
 
 
 class StartAgain(unittest.TestCase):
