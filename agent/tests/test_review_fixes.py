@@ -122,6 +122,46 @@ class MeasuredLogLine(unittest.TestCase):
         self.assertIn("0 tokens per second", log({"model": "m"}, {"median_tps": 0.0, "peak_ram_mb": 1}, True))  # a real zero stays zero
 
 
+class LetTheAIChoose(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.lab = helper.Lab(Settings(base_url="http://127.0.0.1:9/v1", results_dir=Path(tmp.name)))
+        for patcher in (mock.patch.object(self.lab, "runtime_state", return_value={"lab_models": ["qwen2.5:3b"], "installed": True, "running": True}),
+                        mock.patch.object(self.lab, "_agent_model", return_value="qwen2.5:3b"),
+                        mock.patch.object(self.lab.tools, "ensure_model_ready", return_value={})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def chat(self, text, choice):
+        from telemetry_agent import answers
+        with mock.patch.object(answers, "ChatClient") as client:
+            client.return_value.choose_tools.return_value = choice
+            return self.lab.chat(text, ai_chooses=True), client
+
+    def test_the_switch_skips_the_fixed_rules_and_reports_who_chose(self):
+        got, client = self.chat("how much memory do i have", ["hardware"])
+        client.return_value.choose_tools.assert_called_once()  # a rule would have answered this without asking the model
+        self.assertEqual((got["picked_by"], got["picked_topic"], got["answer_id"]), ("qwen2.5:3b", "hardware", "hardware"))
+
+    def test_refusals_answer_before_the_model_is_asked(self):
+        got, client = self.chat("delete my Downloads folder", ["hardware"])
+        client.return_value.choose_tools.assert_not_called()
+        self.assertEqual(got["answer_id"], "wont_delete")
+        self.assertIsNone(got["picked_by"])
+
+    def test_a_small_assistant_model_says_why_it_cannot_choose(self):
+        with mock.patch.object(self.lab, "_agent_model", return_value="qwen2.5:1.5b"):
+            got, client = self.chat("how much memory do i have", ["hardware"])
+        client.return_value.choose_tools.assert_not_called()
+        self.assertIn("at least 3 billion parameters", got["text"])
+
+    def test_the_page_sends_the_switch_and_the_route_accepts_only_true_or_false(self):
+        page = (AGENT.parent / "portal" / "lab.js").read_text(encoding="utf-8")
+        self.assertIn("ai_chooses: true", page)
+        self.assertIn('"ai_chooses"', (AGENT / "telemetry_agent" / "helper.py").read_text(encoding="utf-8"))
+
+
 class StartAgain(unittest.TestCase):
     def test_each_system_is_told_the_start_file_the_start_guide_uses(self):
         for system_name, launcher, words in (("Darwin", "Start Lab on Mac.command", "drag"), ("Windows", "windows_set_up.py", "PowerShell")):

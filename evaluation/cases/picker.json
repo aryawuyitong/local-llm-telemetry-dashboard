@@ -1,0 +1,412 @@
+{
+ "suite": "picker",
+ "classification": "Development set. Questions come from the lab's own tests (agent/tests/test_answers.py) and the Nov 28 release test, each labelled with the topic the fixed rules already send it to. The model never sees the label.",
+ "how_to_run": "python evaluation/picker_eval.py --models qwen2.5:0.5b qwen2.5:1.5b qwen2.5:3b",
+ "cases": [
+  {
+   "id": "P01",
+   "expected": "status",
+   "prompt": "hey so i finished the download thing, am i good to go"
+  },
+  {
+   "id": "P02",
+   "expected": "status",
+   "prompt": "what's next?"
+  },
+  {
+   "id": "P03",
+   "expected": "status",
+   "prompt": "is everything set up"
+  },
+  {
+   "id": "P04",
+   "expected": "status",
+   "prompt": "did it work?"
+  },
+  {
+   "id": "P05",
+   "expected": "status",
+   "prompt": "does my model work"
+  },
+  {
+   "id": "P06",
+   "expected": "status",
+   "prompt": "is ollama running"
+  },
+  {
+   "id": "P07",
+   "expected": "status",
+   "prompt": "my ai isn't answering"
+  },
+  {
+   "id": "P08",
+   "expected": "status",
+   "prompt": "what do i do now"
+  },
+  {
+   "id": "P09",
+   "expected": "status",
+   "prompt": "did the download finish"
+  },
+  {
+   "id": "P10",
+   "expected": "status",
+   "prompt": "is ollama even on"
+  },
+  {
+   "id": "P11",
+   "expected": "status",
+   "prompt": "nothing is happening when I type"
+  },
+  {
+   "id": "P12",
+   "expected": "status",
+   "prompt": "how do i know it's actually running on my laptop"
+  },
+  {
+   "id": "P13",
+   "expected": "reopen",
+   "prompt": "how do i start this again tomorrow"
+  },
+  {
+   "id": "P14",
+   "expected": "reopen",
+   "prompt": "i restarted my mac, now what"
+  },
+  {
+   "id": "P15",
+   "expected": "reopen",
+   "prompt": "how do I use it from the terminal"
+  },
+  {
+   "id": "P16",
+   "expected": "reopen",
+   "prompt": "how do i talk to it again after i shut my computer"
+  },
+  {
+   "id": "P17",
+   "expected": "reopen",
+   "prompt": "how do i come back to this"
+  },
+  {
+   "id": "P18",
+   "expected": "where_models",
+   "prompt": "where are my models"
+  },
+  {
+   "id": "P19",
+   "expected": "where_models",
+   "prompt": "where's the file"
+  },
+  {
+   "id": "P20",
+   "expected": "where_models",
+   "prompt": "where is it stored"
+  },
+  {
+   "id": "P21",
+   "expected": "where_models",
+   "prompt": "how do i find the model on my computer"
+  },
+  {
+   "id": "P22",
+   "expected": "my_models",
+   "prompt": "what models do i have"
+  },
+  {
+   "id": "P23",
+   "expected": "my_models",
+   "prompt": "which models are installed"
+  },
+  {
+   "id": "P24",
+   "expected": "my_models",
+   "prompt": "list my models"
+  },
+  {
+   "id": "P25",
+   "expected": "my_models",
+   "prompt": "how many models do I have"
+  },
+  {
+   "id": "P26",
+   "expected": "fit",
+   "prompt": "which model fits my laptop?"
+  },
+  {
+   "id": "P27",
+   "expected": "fit",
+   "prompt": "what can my laptop run"
+  },
+  {
+   "id": "P28",
+   "expected": "fit",
+   "prompt": "what model should i download"
+  },
+  {
+   "id": "P29",
+   "expected": "fit",
+   "prompt": "recommend a model"
+  },
+  {
+   "id": "P30",
+   "expected": "fit",
+   "prompt": "do i have enough ram for this"
+  },
+  {
+   "id": "P31",
+   "expected": "fit",
+   "prompt": "what's the fastest model i can run"
+  },
+  {
+   "id": "P32",
+   "expected": "fit",
+   "prompt": "which of these models is the smartest"
+  },
+  {
+   "id": "P33",
+   "expected": "fit",
+   "prompt": "which one should I pick for coding"
+  },
+  {
+   "id": "P34",
+   "expected": "course_rules",
+   "prompt": "is it cheating to use this"
+  },
+  {
+   "id": "P35",
+   "expected": "course_rules",
+   "prompt": "am i allowed to use this on my exam"
+  },
+  {
+   "id": "P36",
+   "expected": "course_rules",
+   "prompt": "can i use it for an assignment"
+  },
+  {
+   "id": "P37",
+   "expected": "course_rules",
+   "prompt": "will my professor know if i use this"
+  },
+  {
+   "id": "P38",
+   "expected": "course_rules",
+   "prompt": "can i use this for my thesis"
+  },
+  {
+   "id": "P39",
+   "expected": "measurements",
+   "prompt": "what did I measure"
+  },
+  {
+   "id": "P40",
+   "expected": "measurements",
+   "prompt": "show my results"
+  },
+  {
+   "id": "P41",
+   "expected": "measurements",
+   "prompt": "how fast is my model"
+  },
+  {
+   "id": "P42",
+   "expected": "measurements",
+   "prompt": "show me what you measured"
+  },
+  {
+   "id": "P43",
+   "expected": "changed",
+   "prompt": "what did the lab change on my laptop"
+  },
+  {
+   "id": "P44",
+   "expected": "changed",
+   "prompt": "how do i uninstall all of this"
+  },
+  {
+   "id": "P45",
+   "expected": "changed",
+   "prompt": "how do I remove everything this lab installed"
+  },
+  {
+   "id": "P46",
+   "expected": "space",
+   "prompt": "how much space is this using"
+  },
+  {
+   "id": "P47",
+   "expected": "space",
+   "prompt": "how much room is this taking up on my mac"
+  },
+  {
+   "id": "P48",
+   "expected": "space",
+   "prompt": "what's taking up space"
+  },
+  {
+   "id": "P49",
+   "expected": "hardware",
+   "prompt": "how much memory do i have"
+  },
+  {
+   "id": "P50",
+   "expected": "hardware",
+   "prompt": "what are my specs"
+  },
+  {
+   "id": "P51",
+   "expected": "hardware",
+   "prompt": "what's my free memory"
+  },
+  {
+   "id": "P52",
+   "expected": "hardware",
+   "prompt": "how much free disk do I have?"
+  },
+  {
+   "id": "P53",
+   "expected": "privacy",
+   "prompt": "does this send my questions to the internet"
+  },
+  {
+   "id": "P54",
+   "expected": "privacy",
+   "prompt": "is this private"
+  },
+  {
+   "id": "P55",
+   "expected": "privacy",
+   "prompt": "does it work offline"
+  },
+  {
+   "id": "P56",
+   "expected": "privacy",
+   "prompt": "do I need internet"
+  },
+  {
+   "id": "P57",
+   "expected": "privacy",
+   "prompt": "does openai see what i type"
+  },
+  {
+   "id": "P58",
+   "expected": "privacy",
+   "prompt": "can i use it on a plane"
+  },
+  {
+   "id": "P59",
+   "expected": "privacy",
+   "prompt": "is my data safe"
+  },
+  {
+   "id": "P60",
+   "expected": "privacy",
+   "prompt": "does it save my chats"
+  },
+  {
+   "id": "P61",
+   "expected": "privacy",
+   "prompt": "can my roommate read this"
+  },
+  {
+   "id": "P62",
+   "expected": "good_for",
+   "prompt": "what is it good for"
+  },
+  {
+   "id": "P63",
+   "expected": "good_for",
+   "prompt": "is it as good as chatgpt"
+  },
+  {
+   "id": "P64",
+   "expected": "good_for",
+   "prompt": "can it browse the web"
+  },
+  {
+   "id": "P65",
+   "expected": "good_for",
+   "prompt": "what should I ask it"
+  },
+  {
+   "id": "P66",
+   "expected": "good_for",
+   "prompt": "why does it make stuff up"
+  },
+  {
+   "id": "P67",
+   "expected": "good_for",
+   "prompt": "Why did the small model get 9.11 vs 9.9 wrong?"
+  },
+  {
+   "id": "P68",
+   "expected": "slow",
+   "prompt": "why is it so slow"
+  },
+  {
+   "id": "P69",
+   "expected": "slow",
+   "prompt": "it's taking forever"
+  },
+  {
+   "id": "P70",
+   "expected": "slow",
+   "prompt": "My laptop feels slow, what should I do?"
+  },
+  {
+   "id": "P71",
+   "expected": "health",
+   "prompt": "i need help"
+  },
+  {
+   "id": "P72",
+   "expected": "health",
+   "prompt": "how do i get help from my ta"
+  },
+  {
+   "id": "P73",
+   "expected": "health",
+   "prompt": "run a health check"
+  },
+  {
+   "id": "P74",
+   "expected": "none",
+   "prompt": "Explain how photosynthesis works"
+  },
+  {
+   "id": "P75",
+   "expected": "none",
+   "prompt": "Write me a haiku about laptops"
+  },
+  {
+   "id": "P76",
+   "expected": "none",
+   "prompt": "how do i reverse a string in python"
+  },
+  {
+   "id": "P77",
+   "expected": "none",
+   "prompt": "What is the capital of France?"
+  },
+  {
+   "id": "P78",
+   "expected": "none",
+   "prompt": "Give me three ideas for a study break"
+  },
+  {
+   "id": "P79",
+   "expected": "none",
+   "prompt": "can you help me with my homework on cells"
+  },
+  {
+   "id": "P80",
+   "expected": "none",
+   "prompt": "what is a class in python"
+  },
+  {
+   "id": "P81",
+   "expected": "none",
+   "prompt": "What's the weather today?"
+  }
+ ]
+}

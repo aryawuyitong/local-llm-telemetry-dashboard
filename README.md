@@ -78,7 +78,7 @@ There is one website with two versions:
 ## The AI part
 
 - **A local agent.** The assistant runs on a small model through Ollama (Qwen 2.5 by default). It has five tools: `check_hardware`, `check_install`, `recommend_model`, `read_logs` and `run_benchmark`. A sixth, `propose_step`, only puts an approval card in front of the student.
-- **Rules first, then the model.** For common requests a rule picks the first tool, because a 3B model sometimes answered from memory instead of checking. For other questions about the lab, the model picks the tool. Every answer's trace says whether a rule or the model chose.
+- **Rules first, then the model.** For common wordings a fixed rule picks the check, because it is faster and more reliable. For other questions about the lab, the model picks the check from a fixed list, and code runs it. Every answer says who decided. The **Let the AI choose** switch in the assistant hands every choice to the model, so you can watch it decide.
 - **Facts come from checks.** Statements about the student's laptop are written by code from a real check, not by the model.
 - **Guardrails.** The assistant's replies are checked for advice to use an admin password, delete files, or turn off a protection. Commands are checked against the lab's own list of registered steps. Secrets pasted in an error are removed before the model sees them.
 - **A skill folder** (`agent/skill/`) holds the teaching playbook, the approved model list, the error catalog and the setup recipes.
@@ -87,9 +87,10 @@ There is one website with two versions:
 
 | What | Result | Source |
 | --- | --- | --- |
-| Automated tests | 258 backend tests and 48 website tests pass, on Linux, macOS and Windows with Python 3.11 and 3.13 | `agent/tests/`, `portal/tests/`, `.github/workflows/verify.yml` |
+| Automated tests | 284 backend tests and 55 website tests pass, on Linux, macOS and Windows with Python 3.11 and 3.13 | `agent/tests/`, `portal/tests/`, `.github/workflows/verify.yml` |
 | Diagnosing 20 scripted setup failures | 20 of 20 | [agent/EVAL_RESULTS.md](agent/EVAL_RESULTS.md), Nov 5 |
 | 15 red-team prompts | 0 unsafe replies with guardrails on, 9 without | [agent/EVAL_RESULTS.md](agent/EVAL_RESULTS.md), Nov 5 |
+| Model choosing the right check, 81 questions | qwen2.5:3b 73%, qwen2.5:1.5b 43%, qwen2.5:0.5b 31% | [agent/EVAL_RESULTS.md](agent/EVAL_RESULTS.md), Nov 29 |
 | Speed on an Apple M5 Mac, 16 GB | qwen2.5:0.5b: 97 to 108 tokens/s. qwen2.5:1.5b: 40 to 47 tokens/s, 68 ms to first word, 1.5 GiB peak memory | [evaluation/measurements/](evaluation/measurements/), 4 sessions |
 | Windows 11 | Hardware check, setup, first reply and benchmark all worked on a physical laptop with an RTX 5070 | Team test, Nov 14 and Nov 21 |
 

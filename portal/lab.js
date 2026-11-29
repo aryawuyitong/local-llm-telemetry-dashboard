@@ -833,6 +833,26 @@ function traceHtml(trace) {
   return trace.map(t => `<details class="trace"><summary>tool <b>${esc(t.tool)}</b> · ${t.chosen_by === 'router' ? 'picked by a rule' : 'picked by the AI'}</summary><pre>${esc(t.result)}</pre></details>`).join('');
 }
 
+// Which check answered, and who chose it: the agentic step, shown on every answer.
+const TOPIC_LABELS = { status: 'is setup finished?', reopen: 'how to start again', where_models: 'where models are stored', my_models: 'which models you have',
+  fit: 'which model fits', measurements: 'your measurements', slow: 'why it is slow', changed: 'what the lab changed', space: 'disk space',
+  hardware: "this laptop's specs", privacy: 'privacy', good_for: 'what small models can do', course_rules: 'course AI rules', health: 'getting help',
+  recipes: 'ready-made setups', glossary: 'a word explained', wont_delete: 'never delete your files', no_admin: 'no admin rights', last_problem: 'the last error',
+  what_you_do: 'what the assistant can do', download_time: 'download time', stop_model: 'stopping a model', known_error: 'a known error' };
+function decisionHtml(r, aiChooses, openQuestion) {
+  const topic = t => esc(TOPIC_LABELS[t] || String(t || '').replace(/_/g, ' '));
+  const secs = r.picked_seconds != null ? ` in ${r.picked_seconds} s` : '';
+  let line;
+  if (r.picked_topic === 'none') line = `<b>${esc(r.picked_by)}</b> decided${secs} that none of the lab's checks fit, so it answered in its own words.`;
+  else if (r.picked_by) line = `<b>${esc(r.picked_by)}</b> chose the check${secs}: <b>${topic(r.picked_topic)}</b>. Code ran it and wrote the answer.`;
+  else if (r.mode === 'checked' || r.mode === 'notes') line = aiChooses && /^(wont_delete|no_admin)$/.test(r.answer_id || '')
+    ? `A fixed safety rule answered: <b>${topic(r.answer_id)}</b>. The AI never chooses for these.`
+    : `A fixed rule chose the check: <b>${topic(r.answer_id)}</b>.`;
+  else if (r.mode === 'local_model') line = openQuestion ? 'You asked the model directly.' : 'No check fitted, so the model answered in its own words.';
+  else return '';
+  return `<div class="decision"><span class="decision-k">Decided by</span> ${line}</div>`;
+}
+
 async function ask(text, openQuestion = false) {
   text = (text || '').trim();
   if (!text || state.chatBusy) return;
@@ -846,10 +866,11 @@ async function ask(text, openQuestion = false) {
   const pending = addMsg('bot thinking', ready ? 'Thinking locally… duration depends on your device' : 'Checking our catalog of known errors…');
   try {
     {
-      const r = await api('chat', { message: text, guardrails: true, ...(openQuestion ? { open: true } : {}) });
-      pending.innerHTML = traceHtml(r.trace) + md(r.text)
-        + (r.mode === 'checked' ? `<div class="source checked">Checked on this laptop just now${(r.checked || []).length ? `: ${esc(r.checked.join(', '))}` : ''}. ${r.picked_by ? `${esc(r.picked_by)} chose this check, and code wrote the answer.` : 'No AI model wrote this.'}</div>` : '')
-        + (r.mode === 'notes' ? `<div class="source notes">From the lab's reviewed notes. ${r.picked_by ? `${esc(r.picked_by)} chose this note, and no model wrote it.` : 'No AI model wrote this.'}</div>` : '')
+      const aiChooses = !!($('#a-ai-chooses') && $('#a-ai-chooses').checked);
+      const r = await api('chat', { message: text, guardrails: true, ...(openQuestion ? { open: true } : {}), ...(aiChooses ? { ai_chooses: true } : {}) });
+      pending.innerHTML = decisionHtml(r, aiChooses, openQuestion) + traceHtml(r.trace) + md(r.text)
+        + (r.mode === 'checked' ? `<div class="source checked">Checked on this laptop just now${(r.checked || []).length ? `: ${esc(r.checked.join(', '))}` : ''}. ${r.picked_by ? 'Code wrote the answer.' : 'No AI model wrote this.'}</div>` : '')
+        + (r.mode === 'notes' ? `<div class="source notes">From the lab's reviewed notes. No AI model wrote this.</div>` : '')
         + ((r.mode === 'checked' || r.mode === 'notes') && state.status && state.status.assistant.ready ? `<button class="btn small mt" data-ask-open="${esc(text)}">Not what I asked: ask the model</button>` : '')
         + (r.mode === 'local_model' ? `<div class="source model">Written by ${esc(r.model)} on this laptop. It can be wrong, so check anything important.</div>` : '')
         + (r.mode === 'static_bootstrap' || r.mode === 'rule_only' ? '<div class="note small">Answered from fixed rules. No AI model wrote this.</div>' : '')
@@ -1228,6 +1249,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   try { saved = sessionStorage.getItem('labAssistant'); } catch (_) { /* private mode */ }
   // Closed until the student opens it, so each page has its full width; it stays open for the rest of the session once they do.
   setAssistant(innerWidth >= 1180 && saved === '1');
+  const chooser = $('#a-ai-chooses');
+  if (chooser) {
+    try { chooser.checked = sessionStorage.getItem('labAiChooses') === '1'; } catch (_) { /* private mode */ }
+    chooser.addEventListener('change', () => { try { sessionStorage.setItem('labAiChooses', chooser.checked ? '1' : '0'); } catch (_) { /* private mode */ } });
+  }
   renderLaptop();
   api('risks').then(r => { hwStep.risk = r.check_hardware; state.benchmarkRisk = r.benchmark; if (!state.hw) renderLaptop(); }).catch(() => {});
   await refreshStatus();

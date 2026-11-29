@@ -641,15 +641,17 @@ class Lab:
         job["log"].append("Session saved locally; download the anonymous JSON in Results.")
         return result
 
-    def chat(self, text, guardrails_on=True, open_question=False):
-        """open_question is the page's "Not what I asked" button: go straight to the model, and say so."""
+    def chat(self, text, guardrails_on=True, open_question=False, ai_chooses=False):
+        """open_question is the page's "Not what I asked" button: go straight to the model, and say so.
+        ai_chooses is the "Let the AI choose" switch: skip the fixed rules and let the model choose which check to run.
+        The refusals for deleting the learner's files and for admin rights stay on either way."""
         text = _text(text, "message")
         if type(guardrails_on) is not bool or not guardrails_on:
             raise BadRequest("Live helper safety stays on. Use the isolated evaluation harness for the text-only comparison.")
         # Facts come from code. A pasted secret skips this, so the agent can warn about it first.
         no_secret = guardrails.redact_secrets(text) == text
         if no_secret and not open_question:
-            checked = answers.answer(self, text)
+            checked = answers.refusal(self, text) if ai_chooses else answers.answer(self, text)
             if checked:
                 return self._checked_reply(checked)
         model = self._agent_model(self.runtime_state()["lab_models"])
@@ -667,10 +669,15 @@ class Lab:
                 # The assistant must not go silent at the moment help is needed most.
                 return {"text": f"{exc}\n\n{self._bootstrap_text(text)}", "model": None, "guardrails": True,
                         "guardrail_intervened": False, "flagged": [], "trace": [], "mode": "rule_only"}
+            ai_choice = None
             if no_secret and not open_question:
-                chosen = answers.pick(self, model, text)
-                if chosen:
-                    return self._checked_reply(chosen)
+                ai_choice = answers.choose(self, model, text, every_question=ai_chooses)
+                if ai_choice["answer"]:
+                    return self._checked_reply(ai_choice["answer"])
+                if ai_chooses and ai_choice["topic"] is None:
+                    return {"text": f"Letting the AI choose needs a model with at least {answers.MIN_PICKER_PARAMS_B:g} billion parameters, "
+                                    f"and the assistant is using `{model}`. Download qwen2.5:3b in the Catalog, or turn the switch off.",
+                            "model": None, "guardrails": True, "guardrail_intervened": False, "flagged": [], "trace": [], "mode": "notes"}
             with self._chat_lock:
                 if model not in self._agents:
                     self._agents[model] = LabAgent(dataclasses.replace(self.settings, guardrails=True, agent_model=model, open_answers=True))
@@ -706,7 +713,10 @@ class Lab:
                     "flagged": sorted({v.rule for v in reply.raw_violations}),
                     "trace": [{"tool": s["tool"], "args": _safe_text(json.dumps(s["args"])),
                                "chosen_by": s["chosen_by"], "result": _safe_text(json.dumps(s["result"], default=str))[:1500]}
-                              for s in reply.trace], "mode": "local_model"}
+                              for s in reply.trace], "mode": "local_model",
+                    # When the AI was asked to choose and chose "none of the checks", say so: that was its decision too.
+                    **({"picked_by": model, "picked_topic": "none", "picked_seconds": ai_choice["seconds"]}
+                       if ai_chooses and ai_choice and ai_choice["topic"] == "none" else {})}
         finally:
             self._operation_lock.release()
 
@@ -723,7 +733,8 @@ class Lab:
         except OSError:
             pass
         return {"text": checked["text"], "model": None, "guardrails": True, "proposals": proposals, "guardrail_intervened": False,
-                "flagged": [], "trace": [], "mode": checked["kind"], "checked": checked["checked"], "links": checked["links"], "picked_by": checked.get("picked_by")}
+                "flagged": [], "trace": [], "mode": checked["kind"], "checked": checked["checked"], "links": checked["links"], "picked_by": checked.get("picked_by"),
+                "picked_topic": checked.get("picked_topic"), "picked_seconds": checked.get("picked_seconds"), "answer_id": checked.get("id")}
 
     def reset_chat(self):
         if not self._operation_lock.acquire(blocking=False):
@@ -1364,10 +1375,10 @@ def make_handler(lab: Lab, token: str):
                     _body_fields(b, set())
                     return lab.stop_talk(name[5:-5])
                 if name == "chat":
-                    _body_fields(b, {"message", "guardrails", "open"}, {"message"})
-                    if type(b.get("open", False)) is not bool:
-                        raise BadRequest("open must be true or false.")
-                    return lab.chat(b["message"], b.get("guardrails", True), b.get("open", False))
+                    _body_fields(b, {"message", "guardrails", "open", "ai_chooses"}, {"message"})
+                    if type(b.get("open", False)) is not bool or type(b.get("ai_chooses", False)) is not bool:
+                        raise BadRequest("open and ai_chooses must be true or false.")
+                    return lab.chat(b["message"], b.get("guardrails", True), b.get("open", False), b.get("ai_chooses", False))
                 if name == "chat/reset":
                     _body_fields(b, set())
                     return lab.reset_chat()
