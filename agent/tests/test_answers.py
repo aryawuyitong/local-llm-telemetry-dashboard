@@ -245,6 +245,30 @@ class TheModelChoosesCodeWrites(Base):
             self.assertIsNone(got)
             client.assert_not_called()
 
+    def test_with_the_switch_on_every_question_goes_to_the_model_and_its_choice_is_reported(self):
+        with mock.patch.object(answers, "ChatClient") as client:
+            client.return_value.choose_tools.return_value = ["hardware"]
+            got = answers.choose(self.lab, "qwen2.5:3b", "Explain how photosynthesis works", every_question=True)
+        self.assertEqual(got["topic"], "hardware")  # with the switch on, even a general question reaches the model
+        self.assertEqual(got["answer"]["picked_topic"], "hardware")
+        self.assertIsNotNone(got["answer"]["picked_seconds"])
+        with mock.patch.object(answers, "ChatClient") as client:
+            client.return_value.choose_tools.return_value = ["none"]
+            got = answers.choose(self.lab, "qwen2.5:3b", "what is a haiku", every_question=True)
+        self.assertEqual((got["topic"], got["answer"]), ("none", None))
+
+    def test_the_switch_never_hands_a_small_model_the_choice(self):
+        got, client = None, None
+        with mock.patch.object(answers, "ChatClient") as client:
+            got = answers.choose(self.lab, "qwen2.5:1.5b", "is it on", every_question=True)
+        self.assertEqual(got, {"answer": None, "topic": None, "seconds": None})
+        client.assert_not_called()
+
+    def test_refusals_stay_fixed_whoever_chooses(self):
+        self.assertEqual(answers.refusal(self.lab, "delete my Downloads folder")["id"], "wont_delete")
+        self.assertEqual(answers.refusal(self.lab, "how do I get sudo?")["id"], "no_admin")
+        self.assertIsNone(answers.refusal(self.lab, "how much memory do i have"))
+
     def test_common_wordings_work_with_no_chooser_at_all(self):
         cases = {"status": ["is ollama even on", "nothing is happening when I type", "how do i know it's actually running on my laptop"],
                  "space": ["what's taking up space"], "good_for": ["why does it make stuff up"], "hardware": ["what's my free memory"],

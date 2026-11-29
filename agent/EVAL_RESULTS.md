@@ -1,5 +1,18 @@
 # Evaluation results
 
+## Third run (2026-11-29): can the model choose the right check?
+**Setup:** Apple M5, 16 GB, macOS 27 · Ollama 0.40.16 · temperature 0 · each model picks one topic from the lab's fixed list of 15 (14 checks or notes, plus "none"), as the assistant does when no fixed rule covers a question. Cases: [`evaluation/cases/picker.json`](../evaluation/cases/picker.json), 81 questions from the lab's own tests and the Nov 28 release test, each labelled with the topic the fixed rules give it. Re-run with `python evaluation/picker_eval.py --models qwen2.5:0.5b qwen2.5:1.5b qwen2.5:3b`.
+
+| Model | Right choice, all 81 | Lab questions (73) | General questions kept for the model (8) | Median time per choice |
+|---|---|---|---|---|
+| qwen2.5:0.5b | 25 (31%) | 23 | 2 | 0.17 s |
+| qwen2.5:1.5b | 35 (43%) | 34 | 1 | 0.23 s |
+| qwen2.5:3b | **59 (73%)** | **54** | **5** | 0.32 s |
+
+What it shows: choosing improves sharply with model size, which is why only a model of 3 billion parameters or more is allowed to choose, and why fixed rules still answer the common wordings first. The 3B model's most common mistakes were "where are my models" read as "which models do I have" (2), and "which model fits" read as "what is it good for" (2).
+
+Limits: one laptop, one run, development questions written by the team; the labels are the fixed rules' answers, so this measures agreement with the rules, not usefulness. The lab's "Let the AI choose" switch shows the same choice live, with its time.
+
 ## Second run (2026-11-05, branch `proposal/transparent-agent`)
 **Setup:** Apple M5, 16 GB, macOS 27 · agent model `qwen2.5:3b` via Ollama · router, tool picker, exact command check and guardrails on unless noted. Transcript: `results/evals_20261105-231442.json`.
 

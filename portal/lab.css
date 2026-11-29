@@ -477,3 +477,10 @@ html[data-mode=lab] .results-intro { display: none; }
 .agent-grid ul { margin: 0; padding-left: 18px; font-size: 14px; }
 .agent-grid li { margin-bottom: 4px; }
 .agent-explain .manual-path ul { font-size: 14px; }
+
+/* Assistant: who chose the check (the agentic step), and the switch that hands that choice to the model. */
+.lab-app .a-choose { display: flex; gap: 8px; align-items: flex-start; margin: 10px 14px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); font-size: 12.5px; line-height: 1.4; color: var(--muted); cursor: pointer; }
+.lab-app .a-choose input { margin-top: 2px; accent-color: var(--accent); }
+.lab-app .a-choose strong { color: var(--text); }
+.lab-app .decision { margin: 0 0 8px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: 12.5px; line-height: 1.4; }
+.lab-app .decision-k { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 700; }

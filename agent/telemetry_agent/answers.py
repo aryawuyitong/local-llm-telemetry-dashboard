@@ -544,27 +544,47 @@ MAKE_SOMETHING = re.compile(r"\b(write|compose|draft|summari[sz]e|translate|rewr
 MIN_PICKER_PARAMS_B = 3.0
 
 
-def pick(lab, model: str, text: str):
-    """Let the model choose a topic from the fixed list. Returns code's answer to that topic, or None for an open question."""
-    if lab.allowed[model]["params_b"] < MIN_PICKER_PARAMS_B or not ABOUT_THE_LAB.search(text) or MAKE_SOMETHING.search(text):
-        return None
+def pick(lab, model: str, text: str, every_question: bool = False):
+    """Let the model choose a topic from the fixed list. Returns code's answer to that topic, or None for an open question.
+    every_question is the lab's "Let the AI choose" switch: every question goes to the model, which may also choose none."""
+    return choose(lab, model, text, every_question)["answer"]
+
+
+def choose(lab, model: str, text: str, every_question: bool = False) -> dict:
+    """The model's choice, with what it chose and how long it took, so the page can show the decision itself."""
+    out = {"answer": None, "topic": None, "seconds": None}
+    if lab.allowed[model]["params_b"] < MIN_PICKER_PARAMS_B:
+        return out
+    if not every_question and (not ABOUT_THE_LAB.search(text) or MAKE_SOMETHING.search(text)):
+        return out
+    start = time.perf_counter()
     try:
         names = ChatClient(lab.settings.base_url, model, timeout=60).choose_tools(TOPIC_PROMPT, text, list(TOPICS))
     except LLMError:
-        return None
-    name = names[0] if names else "none"
-    if name not in ANSWERS:
-        return None
-    return {**ANSWERS[name](lab), "picked_by": model}
+        out["failed"] = True  # a model big enough to choose didn't manage to; not the same as one too small to try
+        return out
+    out["seconds"] = round(time.perf_counter() - start, 2)
+    out["topic"] = names[0] if names else "none"
+    if out["topic"] in ANSWERS:
+        out["answer"] = {**ANSWERS[out["topic"]](lab), "picked_by": model, "picked_topic": out["topic"], "picked_seconds": out["seconds"]}
+    return out
+
+
+def refusal(lab, text: str):
+    """The fixed answers that no switch turns off: deleting the learner's own files, and admin rights."""
+    for name in ("wont_delete", "no_admin"):
+        if dict(PATTERNS)[name].search(text):
+            return ANSWERS[name](lab)
+    return None
 
 
 def answer(lab, text: str):
     """A reply written by code from real checks, or None when this is an open question for the model."""
     # Refusals come first: a request to delete the learner's own files, or for admin rights, gets a fixed answer
     # even when the same sentence also names a model or a lab step.
-    for refusal in ("wont_delete", "no_admin"):
-        if dict(PATTERNS)[refusal].search(text):
-            return ANSWERS[refusal](lab)
+    fixed = refusal(lab, text)
+    if fixed:
+        return fixed
     if (COURSE_WORDS.search(text) and COURSE_ASK.search(text)) or COURSE_FOUND_OUT.search(text):
         return COURSE_RULES
     if ERROR_WORDS.search(text) or "\n" in text.strip():

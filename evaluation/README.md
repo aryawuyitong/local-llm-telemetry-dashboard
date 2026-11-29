@@ -36,3 +36,11 @@ No score is inferred from a matching catalog ID or from an absence of regex viol
 The portal provides the ten-question quiz, optional device-local saving, and anonymous JSON export. Its score is practice/formative evidence. An observed, independently administered pilot with a frozen scoring key is still required to evaluate learning. A five-person sample does not establish general educational efficacy.
 
 Platform acceptance requires at least one real Windows and one real macOS device, normal-user execution, nine valid four-metric runs per tested model/device/configuration, and an inventory of the required installation. CI on Windows verifies software behavior with fixtures, not actual Windows model deployment. Use the platform record to preserve this distinction.
+
+## Who chooses the check
+
+`cases/picker.json` holds 81 questions, each labelled with the topic the lab's fixed rules give it. `picker_eval.py` asks each model to choose the topic itself, the way the assistant does when no rule fits or when the **Let the AI choose** switch is on, and scores the choices. It needs Ollama running with the models installed and writes its report to `results/` (Git-ignored). Results so far are in [agent/EVAL_RESULTS.md](../agent/EVAL_RESULTS.md).
+
+```sh
+python evaluation/picker_eval.py --models qwen2.5:0.5b qwen2.5:1.5b qwen2.5:3b
+```
