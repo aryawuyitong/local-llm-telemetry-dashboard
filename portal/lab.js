@@ -852,7 +852,8 @@ function decisionHtml(r, aiChooses, openQuestion) {
   else if (r.picked_topic === 'none') line = `<b>${esc(r.picked_by)}</b> decided${secs} that none of the lab's checks fit, so it answered in its own words.`;
   else if (r.picked_by) line = `<b>${esc(r.picked_by)}</b> chose the ${kind}${secs}: <b>${topic(r.picked_topic)}</b>. ${how}`;
   else if (r.mode === 'checked' || r.mode === 'notes') line = `A fixed rule chose the ${kind}: <b>${topic(r.answer_id)}</b>.${r.mode === 'notes' ? " It comes from the lab's reviewed notes." : ''}`;
-  else if (r.mode === 'local_model') line = openQuestion ? 'You asked the model directly.' : 'No check fitted, so the model answered in its own words.';
+  else if (r.mode === 'local_model') line = openQuestion ? 'You asked the model directly.' : "None of the lab's checks matched, so the model answered in its own words.";
+  else if (r.mode === 'static_bootstrap' || r.mode === 'rule_only') line = "Fixed rules answered, because the assistant's model isn't ready to answer yet.";
   else return '';
   return `<div class="decision"><span class="decision-k">Decided by</span> ${line}</div>`;
 }
