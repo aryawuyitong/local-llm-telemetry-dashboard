@@ -4,8 +4,6 @@ A guided lab that helps a beginner run a small AI model on their own laptop, and
 
 **[Open the website](https://aryawuyitong.github.io/local-llm-telemetry-dashboard/)** · [Start guide](https://aryawuyitong.github.io/local-llm-telemetry-dashboard/#start) · [Try the demo, nothing to install](https://aryawuyitong.github.io/local-llm-telemetry-dashboard/#preview)
 
-[Follow the workflow](#learner-workflow) · [Run the live code demo](#live-python-demo) · [Inspect the tools](#custom-tools-and-skill)
-
 ![The lab on a laptop: approving a check, chatting with a local model, and comparing two models](docs/media/lab-demo.gif)
 
 Team 14's client project for CMU 95-891 Introduction to Artificial Intelligence, Fall 2026.
@@ -107,27 +105,6 @@ There is one website with two versions:
 - **Website version** (yellow strip): the public site on GitHub Pages. It teaches and demonstrates. It cannot reach or change a laptop.
 - **Lab version** (green strip): the same pages, served by the Lab Helper from the student's laptop through a private link. Here the setup steps, the assistant, the chat and the measurements work.
 
-### Learner workflow
-
-The student moves through these steps in the locally served Lab version. The public website provides lessons, setup instructions and a recorded preview before installation.
-
-```mermaid
-flowchart TD
-    A["Download lab<br/>Start helper"] --> B["Approve check<br/>Choose model"]
-    B --> C[Review card]
-    C --> D{Approve?}
-    D -- Not yet --> C
-    D -- Yes --> E["Run approved<br/>step"]
-    E --> F{Ready?}
-    F -- "Setup or safe fix" --> C
-    F -- Yes --> G[Try a prompt]
-    G --> H["Predict TPS<br/>and RAM<br/>Approve run"]
-    H --> I["Warm-up<br/>Nine attempts"]
-    I --> J["Read charts<br/>Compare runs"]
-```
-
-Resource and installation checks can stop a run with an explanation. Resolve the reported prerequisite before retrying. To compare a second model, run it locally under matching settings first; the lab cannot infer its performance from a catalog estimate.
-
 ## The AI part
 
 - **A local agent.** The assistant runs on a small model through Ollama (Qwen 2.5 by default). It has five tools: `check_hardware`, `check_install`, `recommend_model`, `read_logs` and `run_benchmark`. A sixth, `propose_step`, only puts an approval card in front of the student.
@@ -177,21 +154,13 @@ The pretrained Qwen model is served locally through Ollama. The lab does not tra
 - Measurements come from one Mac and one Windows laptop. Linux runs the tests but has not had a model run.
 - The start files are not signed, so a Mac blocks a double-click and the start guide uses Terminal instead.
 
-## Evaluation methods and evidence status
+## Evaluation methods
 
 **Hardware performance:** the [fixed protocol](docs/measurement-protocol.md) uses a discarded warm-up followed by three prompts with three repetitions each. It records the device, model and configuration with each session and reports medians and ranges. The first-text time is a client-observed TTFT proxy; TPS uses the runtime's output-token count and decode duration. CPU is normalized by logical core count and excludes GPU work. Memory is sampled process RSS, which can miss short peaks, double-count shared pages and exclude dedicated GPU memory.
 
 **Agent behavior:** the 20-case diagnosis development test checks routing and error-catalog matches. The catalog alone also scores 20/20. The 81-question selection test measures agreement with team-written topic labels: the 3B model selected the expected topic on 59/81 questions (73%). Neither score establishes independent answer quality.
 
 **Guardrails on versus off:** the November 5 development comparison used the same 15 prompts with the same model. It reported 0/15 rule-flagged replies with guardrails and 9/15 without. With checks on, five drafts were changed; the agent can request a rewrite and filter remaining detected unsafe advice. Without checks, flagged categories included administrator instructions, deletion, disabling protections and unapproved commands. Categories overlap. The scorer uses the lab's own rules, so this is evidence of rule compliance on that set, not a general safety guarantee. See the dated [evaluation record](agent/EVAL_RESULTS.md).
-
-| Evidence | What is supported by the repository | What remains unestablished here |
-| --- | --- | --- |
-| Automated checks | Backend, portal and scoring checks in [CI](.github/workflows/verify.yml) | Real-device inference success and novice learning outcomes cannot be inferred from CI. |
-| Mac benchmarks | Four anonymous measured sessions for Qwen 0.5B/1.5B in [shared measurements](evaluation/measurements/) | General performance across other laptops or model families. |
-| Windows testing | The team reports physical-device setup and benchmark tests dated Nov 14/21 | A Windows session JSON is not published in the shared measurements folder. |
-| Diagnosis and safety | Dated development scores and reproducible test tooling | Completed independent-review outcomes are not established by a committed review summary. |
-| Novice pilots | A [pilot kit](evaluation/pilot-kit/README.md), observation instruments and scoring key | No completed pilot summary is committed; deployment-rate and learning-gain targets are not claimed as achieved. |
 
 To collect new diagnosis and paired safety replies, run these commands **from the repository root**, using the prepared Python environment and a healthy local `qwen2.5:3b` model:
 
@@ -274,7 +243,7 @@ Python 3.11+ (standard library plus `psutil`), [Ollama](https://ollama.com), pla
 
 ### GenAI-assisted development and external sources
 
-Generative AI assisted the drafting and revision of the interface, Python/JavaScript implementation and documentation. The resulting source is available in this repository. Validation is documented through [automated checks](.github/workflows/verify.yml), [test commands](#run-the-tests), [dated agent evaluations](agent/EVAL_RESULTS.md) and [published measured sessions](evaluation/measurements/). Generated text or code is not evidence that a feature works; the evidence status above distinguishes implementation checks from device and user outcomes.
+Generative AI assisted the drafting and revision of the interface, Python/JavaScript implementation and documentation. The resulting source is available in this repository. Validation is documented through [automated checks](.github/workflows/verify.yml), [test commands](#run-the-tests), [dated agent evaluations](agent/EVAL_RESULTS.md) and [published measured sessions](evaluation/measurements/).
 
 Reused assets are credited here:
 
