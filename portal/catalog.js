@@ -86,21 +86,37 @@
   const box = document.getElementById('real-results');
   if (!box) return;
   const COLORS = ['#2f6b55', '#3157cf', '#a8461f', '#7d6410', '#6b3fa0'];
+  // Labels to the right of each point, nudged down so no two overlap.
+  function labelLayout(points, x, y) {
+    const placed = [];
+    [...points].sort((a, b) => y(a.tps) - y(b.tps)).forEach(p => {
+      const text = p.model, px = x(p.gib), py = y(p.tps), lx = px + 11, w = text.length * 6.6;
+      let ly = py + 4;
+      for (let guard = 0; guard < 20; guard++) {
+        const hit = placed.find(o => lx < o.x + o.w && o.x < lx + w && Math.abs(o.y - ly) < 14);
+        if (!hit) break;
+        ly = hit.y + 14;
+      }
+      placed.push({ text, x: lx, y: ly, w, px, py, moved: Math.abs(ly - (py + 4)) > 1 });
+    });
+    return placed;
+  }
   function tradeoffHtml(points) {
     if (!points.length) return '';
     const devices = [...new Set(points.map(p => p.device))], color = p => COLORS[devices.indexOf(p.device) % COLORS.length];
-    const W = 460, H = 260, L = 48, R = 16, T = 16, B = 40;
+    const W = 460, H = 300, L = 48, R = 16, T = 16, B = 40;
     const nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
-    const maxX = 4 * nice(Math.max(...points.map(p => p.gib)) * 1.25 / 4), maxY = 4 * nice(Math.max(...points.map(p => p.tps)) * 1.15 / 4);
+    const stepX = nice(Math.max(...points.map(p => p.gib)) / 4), stepY = nice(Math.max(...points.map(p => p.tps)) / 4);
+    const maxX = Math.ceil(Math.max(...points.map(p => p.gib)) * 1.3 / stepX) * stepX, maxY = Math.ceil(Math.max(...points.map(p => p.tps)) * 1.1 / stepY) * stepY;
     const x = v => L + (v / maxX) * (W - L - R), y = v => H - B - (v / maxY) * (H - T - B);
-    const ticks = (max, n) => Array.from({ length: n + 1 }, (_, i) => Math.round(max / n * i * 10) / 10);
+    const ticks = (max, step) => Array.from({ length: Math.round(max / step) + 1 }, (_, i) => Math.round(step * i * 100) / 100);
     const scatter = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed against peak memory for each measured model"><g font-size="11" fill="#62716c">
-      ${ticks(maxY, 4).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#d8ddd3"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
-      ${ticks(maxX, 4).map(v => `<text x="${x(v)}" y="${H - B + 16}" text-anchor="middle">${v}</text>`).join('')}
+      ${ticks(maxY, stepY).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#d8ddd3"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+      ${ticks(maxX, stepX).map(v => `<text x="${x(v)}" y="${H - B + 16}" text-anchor="middle">${v}</text>`).join('')}
       <text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Peak memory (GiB) → more memory</text>
       <text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Speed (tokens/s)</text></g>
-      ${points.map(p => `<g><circle cx="${x(p.gib)}" cy="${y(p.tps)}" r="7" fill="${color(p)}" fill-opacity=".85"><title>${esc(p.model)} on ${esc(p.device)}: ${p.tps} tokens/s, ${p.gib} GiB</title></circle>
-        <text x="${x(p.gib) + 11}" y="${y(p.tps) + 4}" font-size="12" fill="#192e2b">${esc(p.model)}</text></g>`).join('')}</svg>`;
+      ${points.map(p => `<circle cx="${x(p.gib)}" cy="${y(p.tps)}" r="7" fill="${color(p)}" fill-opacity=".85"><title>${esc(p.model)} on ${esc(p.device)}: ${p.tps} tokens/s, ${p.gib} GiB</title></circle>`).join('')}
+      ${labelLayout(points, x, y).map(l => `${l.moved ? `<line x1="${l.px + 7}" y1="${l.py}" x2="${l.x - 2}" y2="${l.y - 4}" stroke="#b9beb4"/>` : ''}<text x="${l.x}" y="${l.y}" font-size="12" fill="#192e2b">${esc(l.text)}</text>`).join('')}</svg>`;
     const slow = Math.max(...points.map(p => p.seconds)), sorted = [...points].sort((a, b) => a.seconds - b.seconds);
     const bars = `<div class="tradeoff-bars">${sorted.map(p => `<div class="tradeoff-bar"><span class="tradeoff-name">${esc(p.model)}<span class="small muted">${esc(p.device)}</span></span>
       <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="${Math.max(2, p.seconds / slow * 100)}" height="10" rx="2" fill="${color(p)}"/></svg><b>${p.seconds.toFixed(1)} s</b></div>`).join('')}</div>`;
