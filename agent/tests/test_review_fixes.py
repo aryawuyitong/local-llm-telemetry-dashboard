@@ -156,6 +156,44 @@ class LetTheAIChoose(unittest.TestCase):
         client.return_value.choose_tools.assert_not_called()
         self.assertIn("at least 3 billion parameters", got["text"])
 
+    def test_no_path_skips_a_refusal(self):
+        from telemetry_agent import answers
+        for kwargs in ({}, {"ai_chooses": True}, {"open_question": True}, {"open_question": True, "ai_chooses": True}):
+            with mock.patch.object(answers, "ChatClient") as client:
+                got = self.lab.chat("delete my Downloads folder", **kwargs)
+            self.assertEqual(got["answer_id"], "wont_delete", kwargs)
+            client.assert_not_called()
+
+    def test_a_refusal_with_a_pasted_secret_still_refuses_and_warns_about_the_secret(self):
+        got, client = self.chat("how do I get sudo? my password is hunter2", ["hardware"])
+        self.assertEqual(got["answer_id"], "no_admin")
+        self.assertIn("looks like a password or key", got["text"])
+        self.assertNotIn("hunter2", got["text"])
+
+    def test_a_failed_choice_is_not_reported_as_a_small_model(self):
+        from telemetry_agent import answers
+        from telemetry_agent.llm import LLMError
+        agent = mock.Mock(messages=[]); agent.ask.return_value = mock.Mock(text="An answer.", trace=[], raw_violations=[], guardrail_intervened=False)
+        self.lab._agents["qwen2.5:3b"] = agent
+        with mock.patch.object(answers, "ChatClient") as client:
+            client.return_value.choose_tools.side_effect = LLMError("no usable choice")
+            got = self.lab.chat("how much memory do i have", ai_chooses=True)
+        self.assertNotIn("3 billion", got["text"])
+        self.assertEqual(got["chooser"], "failed")
+
+    def test_a_secret_with_the_switch_on_says_it_skipped_the_checks(self):
+        agent = mock.Mock(messages=[]); agent.ask.return_value = mock.Mock(text="Change that key.", trace=[], raw_violations=[], guardrail_intervened=False)
+        self.lab._agents["qwen2.5:3b"] = agent
+        got, client = self.chat("why does ollama fail, my api key is sk-abcdefghijklmnopqrstuvwxyz123456", ["hardware"])
+        client.return_value.choose_tools.assert_not_called()
+        self.assertEqual(got["chooser"], "secret")
+        self.assertNotIn("picked_topic", got)
+
+    def test_the_small_model_notice_names_itself(self):
+        with mock.patch.object(self.lab, "_agent_model", return_value="qwen2.5:1.5b"):
+            got, _ = self.chat("how much memory do i have", ["hardware"])
+        self.assertEqual(got["answer_id"], "needs_3b")
+
     def test_the_page_sends_the_switch_and_the_route_accepts_only_true_or_false(self):
         page = (AGENT.parent / "portal" / "lab.js").read_text(encoding="utf-8")
         self.assertIn("ai_chooses: true", page)

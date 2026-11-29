@@ -842,12 +842,16 @@ const TOPIC_LABELS = { status: 'is setup finished?', reopen: 'how to start again
 function decisionHtml(r, aiChooses, openQuestion) {
   const topic = t => esc(TOPIC_LABELS[t] || String(t || '').replace(/_/g, ' '));
   const secs = r.picked_seconds != null ? ` in ${r.picked_seconds} s` : '';
+  const kind = r.mode === 'notes' ? 'answer' : 'check';
+  const how = r.mode === 'notes' ? "It comes from the lab's reviewed notes." : 'Code ran it and wrote the answer.';
   let line;
-  if (r.picked_topic === 'none') line = `<b>${esc(r.picked_by)}</b> decided${secs} that none of the lab's checks fit, so it answered in its own words.`;
-  else if (r.picked_by) line = `<b>${esc(r.picked_by)}</b> chose the check${secs}: <b>${topic(r.picked_topic)}</b>. Code ran it and wrote the answer.`;
-  else if (r.mode === 'checked' || r.mode === 'notes') line = aiChooses && /^(wont_delete|no_admin)$/.test(r.answer_id || '')
-    ? `A fixed safety rule answered: <b>${topic(r.answer_id)}</b>. The AI never chooses for these.`
-    : `A fixed rule chose the check: <b>${topic(r.answer_id)}</b>.`;
+  if (/^(wont_delete|no_admin)$/.test(r.answer_id || '')) line = `A fixed safety rule answered: <b>${topic(r.answer_id)}</b>. No model chooses for these.`;
+  else if (r.answer_id === 'needs_3b') line = 'A fixed rule: letting the AI choose needs a model of at least 3 billion parameters.';
+  else if (r.chooser === 'secret') line = 'Your message looked like it held a password or key, so it skipped the checks and went straight to the model, which tells you what to do about it.';
+  else if (r.chooser === 'failed') line = "The model couldn't choose a check this time, so it answered in its own words.";
+  else if (r.picked_topic === 'none') line = `<b>${esc(r.picked_by)}</b> decided${secs} that none of the lab's checks fit, so it answered in its own words.`;
+  else if (r.picked_by) line = `<b>${esc(r.picked_by)}</b> chose the ${kind}${secs}: <b>${topic(r.picked_topic)}</b>. ${how}`;
+  else if (r.mode === 'checked' || r.mode === 'notes') line = `A fixed rule chose the ${kind}: <b>${topic(r.answer_id)}</b>.${r.mode === 'notes' ? " It comes from the lab's reviewed notes." : ''}`;
   else if (r.mode === 'local_model') line = openQuestion ? 'You asked the model directly.' : 'No check fitted, so the model answered in its own words.';
   else return '';
   return `<div class="decision"><span class="decision-k">Decided by</span> ${line}</div>`;
@@ -871,7 +875,7 @@ async function ask(text, openQuestion = false) {
       pending.innerHTML = decisionHtml(r, aiChooses, openQuestion) + traceHtml(r.trace) + md(r.text)
         + (r.mode === 'checked' ? `<div class="source checked">Checked on this laptop just now${(r.checked || []).length ? `: ${esc(r.checked.join(', '))}` : ''}. ${r.picked_by ? 'Code wrote the answer.' : 'No AI model wrote this.'}</div>` : '')
         + (r.mode === 'notes' ? `<div class="source notes">From the lab's reviewed notes. No AI model wrote this.</div>` : '')
-        + ((r.mode === 'checked' || r.mode === 'notes') && state.status && state.status.assistant.ready ? `<button class="btn small mt" data-ask-open="${esc(text)}">Not what I asked: ask the model</button>` : '')
+        + ((r.mode === 'checked' || r.mode === 'notes') && !/^(wont_delete|no_admin|needs_3b)$/.test(r.answer_id || '') && state.status && state.status.assistant.ready ? `<button class="btn small mt" data-ask-open="${esc(text)}">Not what I asked: ask the model</button>` : '')
         + (r.mode === 'local_model' ? `<div class="source model">Written by ${esc(r.model)} on this laptop. It can be wrong, so check anything important.</div>` : '')
         + (r.mode === 'static_bootstrap' || r.mode === 'rule_only' ? '<div class="note small">Answered from fixed rules. No AI model wrote this.</div>' : '')
         + ((r.links || []).length ? `<div class="actions">${r.links.map(l => `<button class="btn small" data-goto="${esc(l.goto)}">${esc(l.label)}</button>`).join('')}</div>` : '')

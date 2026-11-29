@@ -648,10 +648,18 @@ class Lab:
         text = _text(text, "message")
         if type(guardrails_on) is not bool or not guardrails_on:
             raise BadRequest("Live helper safety stays on. Use the isolated evaluation harness for the text-only comparison.")
-        # Facts come from code. A pasted secret skips this, so the agent can warn about it first.
         no_secret = guardrails.redact_secrets(text) == text
-        if no_secret and not open_question:
-            checked = answers.refusal(self, text) if ai_chooses else answers.answer(self, text)
+        # The refusals come before everything: no switch, "Not what I asked" button or pasted secret skips them.
+        fixed = answers.refusal(self, text)
+        if fixed:
+            reply = self._checked_reply(fixed)
+            if not no_secret:
+                reply["text"] += ("\n\nYou also pasted something that looks like a password or key. Change it where it came from, "
+                                  "because it is now in this chat window. The lab didn't send it anywhere.")
+            return reply
+        # Facts come from code. A pasted secret skips this, so the agent can warn about it first.
+        if no_secret and not open_question and not ai_chooses:
+            checked = answers.answer(self, text)
             if checked:
                 return self._checked_reply(checked)
         model = self._agent_model(self.runtime_state()["lab_models"])
@@ -674,10 +682,11 @@ class Lab:
                 ai_choice = answers.choose(self, model, text, every_question=ai_chooses)
                 if ai_choice["answer"]:
                     return self._checked_reply(ai_choice["answer"])
-                if ai_chooses and ai_choice["topic"] is None:
+                if ai_chooses and ai_choice["topic"] is None and not ai_choice.get("failed"):
                     return {"text": f"Letting the AI choose needs a model with at least {answers.MIN_PICKER_PARAMS_B:g} billion parameters, "
                                     f"and the assistant is using `{model}`. Download qwen2.5:3b in the Catalog, or turn the switch off.",
-                            "model": None, "guardrails": True, "guardrail_intervened": False, "flagged": [], "trace": [], "mode": "notes"}
+                            "model": None, "guardrails": True, "guardrail_intervened": False, "flagged": [], "trace": [], "mode": "notes",
+                            "answer_id": "needs_3b", "links": []}
             with self._chat_lock:
                 if model not in self._agents:
                     self._agents[model] = LabAgent(dataclasses.replace(self.settings, guardrails=True, agent_model=model, open_answers=True))
@@ -714,9 +723,11 @@ class Lab:
                     "trace": [{"tool": s["tool"], "args": _safe_text(json.dumps(s["args"])),
                                "chosen_by": s["chosen_by"], "result": _safe_text(json.dumps(s["result"], default=str))[:1500]}
                               for s in reply.trace], "mode": "local_model",
-                    # When the AI was asked to choose and chose "none of the checks", say so: that was its decision too.
+                    # Say truthfully how this reply came about, so the page's "Decided by" line never claims a choice that wasn't made.
                     **({"picked_by": model, "picked_topic": "none", "picked_seconds": ai_choice["seconds"]}
-                       if ai_chooses and ai_choice and ai_choice["topic"] == "none" else {})}
+                       if ai_choice and ai_choice["topic"] == "none" else {}),
+                    **({"chooser": "failed"} if ai_choice and ai_choice.get("failed") else {}),
+                    **({"chooser": "secret"} if not no_secret else {})}
         finally:
             self._operation_lock.release()
 

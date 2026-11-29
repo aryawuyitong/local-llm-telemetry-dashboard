@@ -561,6 +561,7 @@ def choose(lab, model: str, text: str, every_question: bool = False) -> dict:
     try:
         names = ChatClient(lab.settings.base_url, model, timeout=60).choose_tools(TOPIC_PROMPT, text, list(TOPICS))
     except LLMError:
+        out["failed"] = True  # a model big enough to choose didn't manage to; not the same as one too small to try
         return out
     out["seconds"] = round(time.perf_counter() - start, 2)
     out["topic"] = names[0] if names else "none"
