@@ -201,14 +201,7 @@ Benchmark exports omit raw prompts and generated replies, usernames and local pa
 
 ## What's next
 
-- **Measure the named model families.** The catalog includes Llama 3.2, Gemma 2, Phi-3.5 and Mistral 7B, but the shared measurements so far are Qwen 2.5 only. The next step is running the same protocol for each family on several laptops and publishing the sessions in `evaluation/measurements/`.
-- **More and different laptops.** Results come from one Mac and one Windows laptop. We want 8 GB machines, Intel Macs and Linux in the dataset.
-- **Energy and heat.** Following MELT, record battery drain and thermal throttling during long runs.
-- **Quality next to speed.** A small, fixed set of graded questions so students can see what a faster, smaller model gives up.
-- **Real install errors.** The 20 diagnosis cases came from our own error catalog; a pilot with new users would test the assistant on errors we didn't write.
-- **Second runtime.** llama.cpp execution is pending a trusted manifest and timing adapter, and the start files still need signing so a Mac accepts a double-click.
-
-**Open concerns:** prompt caching in Ollama is not fully controlled, so repeats are not strictly independent; and a schema-valid results file is not proof that it came from a real laptop.
+Future work will broaden model and laptop testing and use feedback from new users to improve setup guidance. Open concerns include prompt caching, hardware differences, and verifying the origin of shared measurement files.
 
 ## What's in this repository
 
