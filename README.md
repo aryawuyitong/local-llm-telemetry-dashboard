@@ -93,12 +93,12 @@ For the **website/app demonstration**, open the locally served **Lab version**, 
 
 ```mermaid
 flowchart LR
-    S[Student] --> W[Local website in the browser]
-    W -- "private link, this laptop only" --> H[Lab Helper<br>Python, 127.0.0.1]
-    H --> A[Assistant<br>five tools and guardrails]
-    A -- "proposes a step" --> C[Approval card]
+    S[Student] --> W["Local website<br/>in browser"]
+    W -- "private link" --> H["Lab Helper<br/>127.0.0.1"]
+    H --> A["Assistant<br/>tools and guardrails"]
+    A -- "proposes step" --> C[Approval card]
     C -- "student approves" --> H
-    H --> O[Ollama<br>runs the model]
+    H --> O["Ollama<br/>local model"]
     H --> L[Log and undo list]
 ```
 
@@ -113,17 +113,17 @@ The student moves through these steps in the locally served Lab version. The pub
 
 ```mermaid
 flowchart TD
-    A["Download the lab and launch the helper"] --> B["Approve the hardware check; choose a goal and model"]
-    B --> C[Review the next setup card]
-    C --> D{Approve this step?}
+    A["Download lab<br/>Start helper"] --> B["Approve check<br/>Choose model"]
+    B --> C[Review setup card]
+    C --> D{Approve?}
     D -- Not yet --> C
-    D -- Yes --> E[Helper runs the registered step]
-    E --> F{Prerequisites verified?}
-    F -- More setup or a safe fix needed --> C
-    F -- Ready --> G[Try a local response]
-    G --> H["Predict speed and memory; approve the benchmark"]
-    H --> I[Warm-up, then nine measured attempts]
-    I --> J[Read the charts and compare measured sessions]
+    D -- Yes --> E[Run approved step]
+    E --> F{Ready?}
+    F -- "Setup or safe fix" --> C
+    F -- Yes --> G[Try a prompt]
+    G --> H["Predict TPS / RAM<br/>Approve benchmark"]
+    H --> I["Warm-up<br/>Nine measured attempts"]
+    I --> J["Read charts<br/>Compare local runs"]
 ```
 
 Resource and installation checks can stop a run with an explanation. Resolve the reported prerequisite before retrying. To compare a second model, run it locally under matching settings first; the lab cannot infer its performance from a catalog estimate.
