@@ -875,7 +875,7 @@ class Lab:
             add("last_failure", "Last failed step", "warn", f"{failed[-1]['action']}: {_safe_text(failed[-1]['error'])}", goto=None)
         problems = sum(1 for c in checks if c["status"] in {"bad", "warn"})
         try:
-            self._log_change(f"Ran the health check: {problems} to look at.", kind="check")
+            self._log_change("Ran the health check: " + ("nothing to fix." if not problems else f"{problems} thing{'s' if problems != 1 else ''} to look at."), kind="check")
         except OSError:
             pass
         return {"checks": checks, "problems": problems, "when": time.strftime("%Y-%m-%d %H:%M")}
@@ -1448,13 +1448,20 @@ def create_server(lab, token, port=8765):
         raise ValueError("Port must be an integer from 0 to 65535.")
     if not isinstance(token, str) or not token:
         raise ValueError("A nonempty per-launch token is required.")
+    denied = None
     for p in ([0] if port == 0 else range(port, min(port + 20, 65536))):
         try:
             return LabServer(("127.0.0.1", p), make_handler(lab, token))
         except PermissionError as exc:
-            raise RuntimeError("The operating system denied opening the local helper port. Use an allowed local session; do not elevate or disable security controls.") from exc
+            # Windows answers "access denied" (WinError 10013), not "in use", when another program holds the port and
+            # the lab asks for it exclusively, and for ports Windows reserves for itself. Either way, try the next one.
+            denied = exc
+            continue
         except OSError:
             continue
+    if denied is not None:
+        raise RuntimeError("The operating system denied every local helper port the lab tried. Use an allowed local session; "
+                           "do not elevate or disable security controls.") from denied
     raise RuntimeError("No free helper port. Close the other helper or select another local port.")
 
 

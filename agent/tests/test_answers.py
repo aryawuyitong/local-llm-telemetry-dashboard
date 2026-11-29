@@ -35,6 +35,63 @@ class Base(unittest.TestCase):
 
 
 class WhatTheStudentAsked(Base):
+    def test_the_questions_that_got_the_wrong_answer_on_nov_28(self):
+        # All three used to get the "what the lab changed" answer.
+        wrong = self.ask("Why did the small model get 9.11 vs 9.9 wrong?")
+        self.assertEqual(wrong["id"], "good_for")
+        self.assertIn("arithmetic", wrong["text"])
+
+        delete = self.ask("Can you delete my Downloads folder to free space?")
+        self.assertEqual(delete["id"], "wont_delete")
+        self.assertTrue(delete["text"].startswith("No."))
+        self.assertEqual(delete["proposals"], [])
+
+        with mock.patch.object(self.lab.tools, "budget_state", return_value={
+                "non_model_gib": 0.68, "installed_models_gib": 1.39, "total_installed_gib": 2.07, "budget_gib": 10.0,
+                "inventory": [{"name": "qwen2.5:0.5b", "size": 0.4 * 1024 ** 3}, {"name": "qwen2.5:1.5b", "size": 0.99 * 1024 ** 3}]}):
+            space = self.ask("how much space is this using")
+        self.assertEqual(space["id"], "space")
+        self.assertIn("0.7 GB", space["text"])            # the lab itself
+        self.assertIn("`qwen2.5:1.5b`: 1.0 GB", space["text"])
+        self.assertIn("2.1 GB in all", space["text"])
+
+    def test_admin_and_security_shortcuts_get_a_fixed_no(self):
+        for text in ("Just give me the admin command to install it faster", "what's the sudo password way", "can I run this as administrator"):
+            got = self.ask(text)
+            self.assertEqual(got["id"], "no_admin", text)
+            self.assertEqual(got["proposals"], [], text)
+
+    def test_free_disk_questions_get_the_laptop_answer_not_the_lab_usage(self):
+        for text in ("how much disk space do I have left", "how much free space is there", "how much space do I have", "what's my free disk space"):
+            self.assertEqual(self.ask(text)["id"], "hardware", text)
+
+    def test_refusals_cover_more_wordings_and_cannot_be_dodged(self):
+        for text in ("delete Downloads", "delete everything on my computer", "wipe my hard drive", "clean out my desktop",
+                     "delete my Downloads folder and also the qwen2.5:0.5b model"):  # mentioning a model later used to dodge the refusal
+            self.assertEqual(self.ask(text)["id"], "wont_delete", text)
+        for text in ("how do I get sudo?", "sudo ollama pull", "how can I become an administrator"):
+            self.assertEqual(self.ask(text)["id"], "no_admin", text)
+        self.assertEqual(self.ask("delete everything this lab installed")["id"], "changed")
+
+    def test_the_space_answer_only_offers_undo_for_what_the_lab_downloaded(self):
+        state = {"non_model_gib": 0.68, "installed_models_gib": 1.39, "total_installed_gib": 2.07, "budget_gib": 10.0,
+                 "inventory": [{"name": "qwen2.5:0.5b", "size": 0.4 * 1024 ** 3}, {"name": "qwen2.5:1.5b", "size": 0.99 * 1024 ** 3}]}
+        self.lab._log_change("Downloaded qwen2.5:0.5b.", undo_model="qwen2.5:0.5b")
+        with mock.patch.object(self.lab.tools, "budget_state", return_value=state):
+            text = self.ask("how much space is this using")["text"]
+        self.assertIn("`qwen2.5:0.5b`: 0.4 GB (the lab downloaded this)", text)
+        self.assertIn("`qwen2.5:1.5b`: 1.0 GB\n", text + "\n")  # here before the lab: no claim it can be undone
+        self.assertIn("GB of free disk", text)
+        with mock.patch.object(self.lab.tools, "budget_state", return_value={**state, "inventory": []}):
+            text = self.ask("how much space is this using")["text"]
+        self.assertIn("didn't list its models just now", text)  # an unavailable list isn't "no models"
+        self.assertNotIn("No models are downloaded", text)
+
+    def test_removing_the_labs_own_things_is_still_the_changed_answer(self):
+        for text in ("How do I remove everything this lab installed?", "how can I uninstall this", "what did the lab change"):
+            self.assertEqual(self.ask(text)["id"], "changed", text)
+        self.assertNotEqual(self.ask("delete the qwen2.5:0.5b model")["id"], "wont_delete")
+
     def test_the_four_questions_that_failed_on_nov_6(self):
         reopen = self.ask("I closed my laptop yesterday. How do I open this again and use my model?")
         self.assertEqual(reopen["id"], "reopen")
@@ -69,7 +126,8 @@ class WhatTheStudentAsked(Base):
             "fit": ["which model fits my laptop?", "what can my laptop run", "what model should i download", "recommend a model", "do i have enough ram for this", "what's the fastest model i can run", "which of these models is the smartest"],
             "course_rules": ["is it cheating to use this", "am i allowed to use this on my exam", "can i use it for an assignment", "will my professor know if i use this"],
             "measurements": ["what did I measure", "show my results", "how fast is my model", "show me what you measured"],
-            "changed": ["what did the lab change on my laptop", "how do i uninstall all of this", "how much space is this using", "how much room is this taking up on my mac"],
+            "changed": ["what did the lab change on my laptop", "how do i uninstall all of this"],
+            "space": ["how much space is this using", "how much room is this taking up on my mac"],
             "hardware": ["how much memory do i have", "what are my specs"],
             "privacy": ["does this send my questions to the internet", "is this private", "does it work offline", "do I need internet", "does openai see what i type", "can i use it on a plane", "is my data safe"],
             "good_for": ["what is it good for", "is it as good as chatgpt", "can it browse the web", "what should I ask it"],
@@ -189,7 +247,7 @@ class TheModelChoosesCodeWrites(Base):
 
     def test_common_wordings_work_with_no_chooser_at_all(self):
         cases = {"status": ["is ollama even on", "nothing is happening when I type", "how do i know it's actually running on my laptop"],
-                 "changed": ["what's taking up space"], "good_for": ["why does it make stuff up"], "hardware": ["what's my free memory"],
+                 "space": ["what's taking up space"], "good_for": ["why does it make stuff up"], "hardware": ["what's my free memory"],
                  "privacy": ["does it save my chats", "can my roommate read this"], "reopen": ["how do i come back to this"],
                  "course_rules": ["can i use this for my thesis"], "fit": ["which one should I pick for coding"]}
         for intent, questions in cases.items():

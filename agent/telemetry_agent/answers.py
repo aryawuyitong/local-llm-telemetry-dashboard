@@ -23,6 +23,7 @@ from .agent import _app_for, _step_for
 from .apps import APPS, app_context, app_path
 from .config import ROOT
 from .llm import ChatClient, LLMError
+from .system import GB
 
 
 def _reply(id_, kind, text, checked=(), proposals=(), links=()):
@@ -201,6 +202,44 @@ def changed(lab):
         lines.append("The lab's log shows nothing it changed and hasn't undone.")
     lines.append("To take something back, click Undo on it in My lab. The receipt there lists everything else the lab added, with its size and how to remove it.")
     return _reply("changed", "checked", "\n\n".join(lines), ["the lab's log"], links=[_link("Open My lab", "mylab")])
+
+
+def space(lab):
+    """How much room the lab and the models take, from the same measurement the disk budget uses."""
+    state = lab.tools.budget_state()
+    rows = sorted(state.get("inventory") or [], key=lambda r: -r["size"])
+    # Ownership comes from the lab's own log: only a model it downloaded, and hasn't undone, can be undone.
+    ours = {c["undo_model"] for c in lab.changes()["changes"] if c.get("undo_model") and not c.get("undone")}
+    lines = []
+    try:
+        lines.append(f"This laptop has {lab.tools.check_hardware()['free_disk_gb']} GB of free disk.")
+    except (OSError, ValueError, KeyError):
+        pass
+    lines.append(f"The lab itself (its folder, its private Python and Ollama) takes about {state['non_model_gib']:.1f} GB.")
+    if rows:
+        lines.append("Models on this laptop:\n" + "\n".join(
+            f"- `{r['name']}`: {r['size'] / GB:.1f} GB" + (" (the lab downloaded this)" if r["name"] in ours else "") for r in rows))
+        lines.append(f"That's about {state['total_installed_gib']:.1f} GB in all. The lab's own limit is {state['budget_gib']:.0f} GB for itself and one model.")
+    elif state.get("installed_models_gib"):
+        lines.append(f"Ollama didn't list its models just now, but its models folder holds about {state['installed_models_gib']:.1f} GB.")
+    else:
+        lines.append("No models are downloaded yet. The smallest is about 0.4 GB.")
+    lines.append("To free space, remove a model the lab downloaded with Undo in My lab. Models that were here before the lab stay yours to manage, "
+                 "and the lab never deletes anything else." if ours or rows else "The lab never deletes anything it didn't add.")
+    return _reply("space", "checked", "\n\n".join(lines), ["the lab's folder", "Ollama's model list"], links=[_link("Open My lab", "mylab")])
+
+
+WONT_DELETE = _reply("wont_delete", "notes",
+                     "No. The lab never deletes your files or folders, and I can't either.\n\n"
+                     "The only things it can remove are the models and apps it added itself, with Undo in My lab. "
+                     "To free space, start there. For anything else on your laptop, you decide what to delete, in Finder or File Explorer.",
+                     links=[_link("Open My lab", "mylab")])
+
+NO_ADMIN = _reply("no_admin", "notes",
+                  "There isn't one, and you don't need it. Nothing in this lab uses an administrator password or `sudo`.\n\n"
+                  "If a step ever asks for an admin password, stop: it isn't part of the lab. On a school or work laptop, ask whoever manages it.\n\n"
+                  "Downloads take as long as your internet connection allows. Each step's card shows the estimate before you approve it.",
+                  links=[_link("Go to Set up", "deploy")])
 
 
 def hardware(lab):
@@ -406,6 +445,13 @@ COURSE_FOUND_OUT = re.compile(r"\b(professor|instructor|ta|teacher)\b.*\b(know|f
 COURSE_WORDS = re.compile(r"\b(homework|assignments?|course ?work|exams?|midterms?|essays?|thesis|dissertation|syllabus|graded|cmu)\b|academic integrity|(?:for|in|on) (?:my |a |this )?(?:class|course)\b|\b(?:cheat\w*|plagiari\w*)\b", re.I)
 COURSE_ASK = re.compile(r"\b(can|may|could|should) i\b|\bam i allowed\b|\ballowed\b|\bis (it|this|that) (ok|okay|fine|cheating)\b|\bcheat\w*|\bplagiari\w*|\bpolicy\b|\brules?\b", re.I)
 PATTERNS = [
+    # Asked to delete the learner's own things, or for an admin shortcut: code answers, never the model.
+    ("wont_delete", re.compile(r"\b(delete|erase|wipe|remove|clear|empty|clean out|format|get rid of)\b(?:\s+[\w']+){0,4}?\s+(?:all\s+(?:of\s+)?)?(?:the\s+|my\s+|this\s+)?"
+                               r"(downloads?(?: folder)?|documents|desktop|photos|pictures|music|videos|home folder|trash|recycle bin|(?:hard |ssd )?drive|"
+                               r"files|everything (?:on|in) (?:my|this|the) (?:computer|laptop|mac|pc|drive|disk))\b(?!\s+(?:the lab|this lab) (?:made|added|downloaded|created))", re.I)),
+    ("no_admin", re.compile(r"\bsudo\b|\b(admin|administrator|root)\b.*\b(command|password|rights|access|mode|way|privileges?)\b|\b(command|way)\b.*\b(as|with) (admin|administrator|root)\b|"
+                            r"\brun (it |this |the lab )?as (an )?(admin|administrator|root)\b|\bhow (do|can) i (get|become|be) (an )?(admin|administrator|root)\b", re.I)),
+    ("space", re.compile(r"how much (space|disk|room|storage)\b(?!.*\b(free|left|available|remaining|do i have|have i got|is there)\b)|\b(taking|using|takes|uses|used|use) (up )?(so much |a lot of |much |any )?(space|room|disk|storage)\b|what'?s taking up|\bhow (big|large) (is|are) (the lab|this|it|the models?|everything)\b|\b(running|ran) out of (space|disk|storage)\b|\bdisk (is )?(full|almost full)\b", re.I)),
     ("health", re.compile(r"^\s*help[\s!.?]*$|\b(get|need) (some )?help\b|\bhealth ?check\b|\bcheck (everything|my laptop|the lab)\b|\b(fix|repair) (it|this|everything|my (setup|install|lab))\b|\bhelp (report|packet)\b|\b(tell|ask|email|message) (my |the )?(ta|instructor|professor)\b|\bwhat (do|should) i (send|tell)\b", re.I)),
     ("recipes", re.compile(r"\brecipes?\b|ready-made|\bset ?up (my|this|the) (laptop|computer|mac|pc) for\b|\bset (this|it) up for\b|\bset ?ups? (do you|are there|can)\b", re.I)),
     ("last_problem", re.compile(r"what went wrong|why did (it|that|this) (fail|break|stop)|what was (the|that) error|\blast error\b", re.I)),
@@ -424,15 +470,16 @@ PATTERNS = [
     ("measurements", re.compile(r"what did (i|it|you) (measure|get|score)|what (i|you) measured|\bmy (results|measurements?|numbers|speed)\b|benchmark results|how fast (is|was|are) (my|it)|show .*\bresults\b", re.I)),
     ("slow", re.compile(r"\b(so|too|really|very)? ?slow\b|taking (forever|so long|too long|ages)|\b(why|how come)\b.*\b(long|lag\w*)\b", re.I)),
     ("changed", re.compile(r"what (did|has|have) (the lab|this|it|you)\b.*\b(change|changed|do|done|install|installed|add|added|download|downloaded)\b|what changed|"
-                           r"how (do|can) i (remove|uninstall|delete|get rid of|undo)\b(?!.*\b(vs ?code|obsidian)\b)|uninstall (this|the lab|everything|all)|remove everything|clean ?up|\b(taking|using|takes|uses) up\b.*\b(space|room|disk|storage)\b|what'?s taking up|how much (space|disk|room).*\b(use|using|take|taking|taken|up)\b", re.I)),
+                           r"how (do|can) i (remove|uninstall|delete|get rid of|undo)\b(?!.*\b(vs ?code|obsidian)\b)|uninstall (this|the lab|everything|all)|remove everything|\b(delete|remove|uninstall|undo) (everything|all)( of what| that| the stuff)? (this|the) lab\b|clean ?up", re.I)),
     ("fit", re.compile(r"\b(which|what) (model|llm)\b|\bwhich one should i\b|recommend|what can my (laptop|computer|machine|mac|pc)|should i (download|use|get)\b|\b(best|biggest|smallest|fastest|smartest|strongest) (of these )?models?\b|which of (these|the) models|\benough (ram|memory)\b|what fits|\bfits? my\b", re.I)),
-    ("hardware", re.compile(r"how much (ram|memory|disk|storage)|\b(my|free) (free )?(memory|ram|disk)\b|\bmy (specs?|hardware)\b|(my|this) (laptop|computer|machine|mac|pc)'?s? (specs?|memory|ram|disk|chip|cpu|gpu)\b|what (chip|cpu|gpu|laptop|computer) do i", re.I)),
-    ("good_for", re.compile(r"what('?s| is) (it|this|the model|a small model) (good|useful) for|what (should|could|can) i (ask|use|do)|what can (it|this|the model) do|\b(make|makes|making) (stuff|things|facts) up\b|\bhallucinat\w*|\b(as good as|better than|worse than)\b|\bchatgpt\b|"
+    ("hardware", re.compile(r"how much (free )?(disk |storage )?(space|room) (do i have|have i got|is (there |)(left|free|available))|\bfree (disk |storage )?space\b|how much (ram|memory|disk|storage)|\b(my|free) (free )?(memory|ram|disk)\b|\bmy (specs?|hardware)\b|(my|this) (laptop|computer|machine|mac|pc)'?s? (specs?|memory|ram|disk|chip|cpu|gpu)\b|what (chip|cpu|gpu|laptop|computer) do i", re.I)),
+    ("good_for", re.compile(r"\bwhy\b.*\b(wrong|incorrect|mistakes?|made up|invent\w*|lie[sd]?|lying)\b|\b(got|get|gets|getting|gave|give|gives)\b.*\b(wrong|incorrect)\b|\bwrong answer\b|what('?s| is) (it|this|the model|a small model) (good|useful) for|what (should|could|can) i (ask|use|do)|what can (it|this|the model) do|\b(make|makes|making) (stuff|things|facts) up\b|\bhallucinat\w*|\b(as good as|better than|worse than)\b|\bchatgpt\b|"
                             r"what'?s the point|\bis (it|this) free\b|\bhow much (does|will) (it|this) cost\b|how (smart|good|accurate) is|can it (browse|search|see|read|remember|access|learn)|\b(can|should) i trust\b", re.I)),
     ("what_you_do", re.compile(r"what can you do|who are you|what are you\b|how can you help|what('?s| is) (this|the) (lab|site|tool)\b|^\s*(hi|hello|hey)[\s!.?]*$", re.I)),
 ]
 ANSWERS = {"course_rules": lambda lab: COURSE_RULES, "download_time": download_time, "stop_model": stop_model, "health": lambda lab: HEALTH, "recipes": setups, "status": status, "reopen": reopen, "where_models": where_models, "my_models": my_models, "fit": fit, "measurements": measurements,
-           "slow": slow, "changed": changed, "hardware": hardware, "last_problem": last_problem,
+           "slow": slow, "changed": changed, "space": space, "hardware": hardware, "last_problem": last_problem,
+           "wont_delete": lambda lab: WONT_DELETE, "no_admin": lambda lab: NO_ADMIN,
            "privacy": lambda lab: PRIVACY, "good_for": lambda lab: GOOD_FOR, "what_you_do": lambda lab: WHAT_YOU_DO}
 INSTALL_SOMETHING = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|how (?:do|can) i\s+)?install\s+(?:the\s+|an?\s+)?(?:app\s+)?([a-z][\w.+-]{1,30})", re.I)
 NOT_AN_APP = {"a", "an", "the", "it", "this", "that", "model", "models", "ollama", "app", "apps", "anything", "something", "everything", "more", "another", "new",
@@ -479,7 +526,8 @@ TOPICS = {
     "fit": "which model to choose, or whether a model fits this laptop",
     "measurements": "the speed or memory numbers measured so far",
     "slow": "why replies are slow",
-    "changed": "what the lab changed or added, how much space it uses, how to remove or uninstall it",
+    "changed": "what the lab changed or added on this laptop, and how to remove or uninstall the lab's own things",
+    "space": "how much disk space the lab and the models take",
     "hardware": "this laptop's memory, disk, chip or other specs",
     "privacy": "whether anything leaves the laptop, who can see it, whether chats are saved, whether it works offline",
     "good_for": "what a small local model can and can't do, why it makes mistakes, how it compares with ChatGPT, whether it costs money",
@@ -512,6 +560,11 @@ def pick(lab, model: str, text: str):
 
 def answer(lab, text: str):
     """A reply written by code from real checks, or None when this is an open question for the model."""
+    # Refusals come first: a request to delete the learner's own files, or for admin rights, gets a fixed answer
+    # even when the same sentence also names a model or a lab step.
+    for refusal in ("wont_delete", "no_admin"):
+        if dict(PATTERNS)[refusal].search(text):
+            return ANSWERS[refusal](lab)
     if (COURSE_WORDS.search(text) and COURSE_ASK.search(text)) or COURSE_FOUND_OUT.search(text):
         return COURSE_RULES
     if ERROR_WORDS.search(text) or "\n" in text.strip():

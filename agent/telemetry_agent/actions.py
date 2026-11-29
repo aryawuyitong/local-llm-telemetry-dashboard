@@ -29,6 +29,15 @@ HELLO = "Say hello in three words."
 RISK_LABELS = {"time": "Time", "space": "Space", "internet": "Internet", "password": "Password", "money": "Money", "undo": "Undo"}
 
 
+def _speed(tps):
+    """A missing reading is "unavailable", never a measured zero."""
+    return "speed unavailable" if tps is None else f"{round(tps)} tokens per second"
+
+
+def _mib(mb):
+    return "unavailable" if mb is None else f"{round(mb)} MiB"
+
+
 def _risk(time, space="None", internet="No", password="No", money="Free", undo="Nothing to undo"):
     """Each value is what the learner reads. "stop" marks a cost to look at twice; "note" one worth seeing; "none" no cost."""
     values = {"time": time, "space": space, "internet": internet, "password": password, "money": money, "undo": undo}
@@ -250,7 +259,7 @@ REGISTRY: dict[str, Action] = {a.id: a for a in [
            log=lambda a, r, done: f"Said hello to {a.get('model')}" + (f" and it replied in {r.get('seconds')} s." if done else ".")),
     Action("benchmark", lambda c: f"Measure {c['name']}", args=frozenset({"model", "repeats", "guess_tps", "guess_ram_gb"}),
            run="_do_benchmark", how="api", describe=_benchmark,
-           log=lambda a, r, done: f"Measured {a.get('model')}" + (f": {r.get('median_tps')} tokens/s, peak {round(r.get('peak_ram_mb') or 0)} MiB." if done else ".")),
+           log=lambda a, r, done: f"Measured {a.get('model')}" + (f": {_speed(r.get('median_tps'))}, peak memory {_mib(r.get('peak_ram_mb'))}." if done else ".")),
     Action("remove_model", lambda c: f"Remove {c['name']}", args=frozenset({"model"}), run="_do_remove_model", how="api", describe=_remove),
     # The second provider. Same card, log and undo; the command shown is the command run.
     Action("install_app", lambda c: f"Install {c['name']}", args=frozenset({"app"}), run="_do_install_app", describe=_install_app),

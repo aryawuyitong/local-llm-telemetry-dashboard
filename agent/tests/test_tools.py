@@ -3,6 +3,7 @@ import io
 import json
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -104,19 +105,82 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(out["model_digest"], "a" * 64)
         self.assertIn("not independently verified", out["provenance"])
 
-    def test_other_resident_model_stops_before_creating_partial_session(self):
-        with mock.patch.object(tools_mod.ChatClient, "metadata", return_value={"other_models_resident": True}), \
+    def _memory(self, loaded, order):
+        """Fake Ollama memory: loaded_models reads the list, unload removes from it, and both record the order of events."""
+        def unload(tag, timeout=None):
+            order.append("unload " + tag)
+            loaded.remove(tag)
+        return (mock.patch.object(tools_mod.ChatClient, "loaded_models", side_effect=lambda: list(loaded)),
+                mock.patch.object(tools_mod.ChatClient, "unload", side_effect=unload))
+
+    def test_another_model_in_memory_is_unloaded_before_the_memory_check_and_the_measurement(self):
+        loaded, order = ["qwen2.5:3b", "qwen2.5:0.5b"], []
+        real_ready = self.tb.ensure_model_ready
+        ps, unload = self._memory(loaded, order)
+        with ps, unload, \
+             mock.patch.object(self.tb, "ensure_model_ready", side_effect=lambda m: (order.append("memory check"), real_ready(m))[1]), \
+             mock.patch.object(tools_mod.collector, "run_benchmark", side_effect=lambda *a, **k: (order.append("measure"), {"runs": 9, "median_tps": 90.0})[1]):
+            result = self.tb.measure_now("qwen2.5:0.5b")
+        self.assertNotIn("error", result)
+        self.assertEqual(order, ["unload qwen2.5:3b", "memory check", "measure"])  # the model being measured stays loaded
+        self.assertEqual(loaded, ["qwen2.5:0.5b"])
+
+    def test_a_model_that_will_not_unload_stops_before_creating_a_partial_session(self):
+        with mock.patch.object(tools_mod.ChatClient, "loaded_models", return_value=["qwen2.5:1.5b"]), \
+             mock.patch.object(tools_mod.ChatClient, "unload"), \
+             mock.patch.object(tools_mod.Toolbox, "UNLOAD_WAIT_S", 0.3), \
              mock.patch.object(tools_mod.collector, "run_benchmark") as run:
-            result = self.tb.run_benchmark("qwen2.5:0.5b")
+            result = self.tb.measure_now("qwen2.5:0.5b")
         self.assertTrue(result["supported_stop"])
-        self.assertIn("ollama stop MODEL_NAME", result["error"])
+        self.assertIn("couldn't unload it", result["error"])
+        self.assertNotIn("terminal", result["error"])  # never send a beginner to a terminal for this
         run.assert_not_called()
+
+    def test_if_memory_cannot_be_checked_it_stops_rather_than_measure_dirty(self):
+        with mock.patch.object(tools_mod.ChatClient, "loaded_models", side_effect=tools_mod.LLMError("no answer")), \
+             mock.patch.object(tools_mod.collector, "run_benchmark") as run:
+            result = self.tb.measure_now("qwen2.5:0.5b")
+        self.assertIn("couldn't check which models are in memory", result["error"])
+        run.assert_not_called()
+
+    def test_a_slow_unload_is_cut_short(self):
+        def slow(tag, timeout=None):
+            self.assertIsNotNone(timeout)
+            self.assertLessEqual(timeout, 0.5)  # never the client's 180-second default
+        with mock.patch.object(tools_mod.ChatClient, "loaded_models", return_value=["qwen2.5:3b"]), \
+             mock.patch.object(tools_mod.ChatClient, "unload", side_effect=slow), \
+             mock.patch.object(tools_mod.Toolbox, "UNLOAD_WAIT_S", 0.5), \
+             mock.patch.object(tools_mod.collector, "run_benchmark") as run:
+            started = time.monotonic()
+            result = self.tb.measure_now("qwen2.5:0.5b")
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertIn("couldn't unload it", result["error"])
+        run.assert_not_called()
+
+    def test_a_turned_away_second_measurement_leaves_the_running_one_alone(self):
+        with mock.patch.object(tools_mod.ChatClient, "unload") as unload, mock.patch.object(tools_mod.ChatClient, "loaded_models", return_value=["qwen2.5:1.5b"]):
+            self.assertTrue(tools_mod._BENCHMARK_LOCK.acquire(blocking=False))
+            try:
+                result = self.tb.measure_now("qwen2.5:0.5b")
+            finally:
+                tools_mod._BENCHMARK_LOCK.release()
+        self.assertTrue(result.get("busy"))
+        unload.assert_not_called()
+
+    def test_the_latest_alias_counts_as_the_model_being_measured(self):
+        loaded, order = ["qwen2.5:0.5b:latest"], []
+        ps, unload = self._memory(loaded, order)
+        with ps, unload, mock.patch.object(tools_mod.collector, "run_benchmark", return_value={"runs": 9}):
+            self.tb.measure_now("qwen2.5:0.5b")
+        self.assertEqual(order, [])
 
     def test_unknown_model_paths_and_tag_aliases_are_not_executed(self):
         for model in ("llama3.1:70b", "qwen2.5-0.5b-instruct-q4_k_m", "../models/model.gguf", "http://evil/model"):
-            with self.subTest(model=model), mock.patch.object(tools_mod.collector, "run_benchmark") as run:
+            with self.subTest(model=model), mock.patch.object(tools_mod.collector, "run_benchmark") as run, \
+                 mock.patch.object(tools_mod.ChatClient, "unload") as unload:
                 self.assertIn("error", self.tb.run_benchmark(model))
                 run.assert_not_called()
+                unload.assert_not_called()  # a rejected model never unloads anything
 
     def test_invalid_or_missing_digest_stops_execution(self):
         with mock.patch.object(self.tb, "_inventory", return_value=([{**INVENTORY[0], "digest": None}], True)):
