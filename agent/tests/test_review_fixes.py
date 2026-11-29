@@ -34,6 +34,30 @@ class OnePortPerLab(unittest.TestCase):
                 second.server_close()
 
 
+class DeniedPorts(unittest.TestCase):
+    def fake_server(self, refuse):
+        made = []
+        def server(address, handler):
+            if address[1] in refuse:
+                raise PermissionError(10013, "An attempt was made to access a socket in a way forbidden by its access permissions")
+            made.append(address[1])
+            return mock.Mock(server_address=address)
+        return server, made
+
+    def test_a_refused_port_moves_on_to_the_next_one(self):
+        # What Windows says when another program holds the port, or when the port is in a range Windows reserves.
+        server, made = self.fake_server({8765, 8766})
+        with mock.patch.object(helper, "LabServer", side_effect=server):
+            got = helper.create_server(object(), "t", 8765)
+        self.assertEqual(got.server_address[1], 8767)
+
+    def test_it_gives_up_only_when_every_port_is_refused(self):
+        server, _ = self.fake_server(set(range(8765, 8785)))
+        with mock.patch.object(helper, "LabServer", side_effect=server):
+            with self.assertRaisesRegex(RuntimeError, "denied every local helper port"):
+                helper.create_server(object(), "t", 8765)
+
+
 class ChangesLog(unittest.TestCase):
     def test_two_helper_processes_never_lose_each_others_entries(self):
         with tempfile.TemporaryDirectory() as tmp:

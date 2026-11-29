@@ -1448,13 +1448,20 @@ def create_server(lab, token, port=8765):
         raise ValueError("Port must be an integer from 0 to 65535.")
     if not isinstance(token, str) or not token:
         raise ValueError("A nonempty per-launch token is required.")
+    denied = None
     for p in ([0] if port == 0 else range(port, min(port + 20, 65536))):
         try:
             return LabServer(("127.0.0.1", p), make_handler(lab, token))
         except PermissionError as exc:
-            raise RuntimeError("The operating system denied opening the local helper port. Use an allowed local session; do not elevate or disable security controls.") from exc
+            # Windows answers "access denied" (WinError 10013), not "in use", when another program holds the port and
+            # the lab asks for it exclusively, and for ports Windows reserves for itself. Either way, try the next one.
+            denied = exc
+            continue
         except OSError:
             continue
+    if denied is not None:
+        raise RuntimeError("The operating system denied every local helper port the lab tried. Use an allowed local session; "
+                           "do not elevate or disable security controls.") from denied
     raise RuntimeError("No free helper port. Close the other helper or select another local port.")
 
 
