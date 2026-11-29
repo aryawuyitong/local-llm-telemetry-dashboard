@@ -1,8 +1,10 @@
 # Local AI Lab
 
-A guided lab that helps a beginner run a small AI model on their own laptop, and understand every step it takes. Nothing changes on the laptop until the student approves it, and nothing leaves the laptop.
+A guided lab that helps a beginner run a small AI model on their own laptop, and understand every step it takes. Each registered setup action waits for the student's approval. Prompts and inference stay on the laptop; measurements stay local unless the student chooses to share an export.
 
 **[Open the website](https://aryawuyitong.github.io/local-llm-telemetry-dashboard/)** · [Start guide](https://aryawuyitong.github.io/local-llm-telemetry-dashboard/#start) · [Try the demo, nothing to install](https://aryawuyitong.github.io/local-llm-telemetry-dashboard/#preview)
+
+[Follow the workflow](#learner-workflow) · [Run the live code demo](#live-python-demo) · [Inspect the tools](#custom-tools-and-skill)
 
 ![The lab on a laptop: approving a check, chatting with a local model, and comparing two models](docs/media/lab-demo.gif)
 
@@ -10,9 +12,15 @@ Team 14's client project for CMU 95-891 Introduction to Artificial Intelligence,
 
 ## Why it matters
 
-Cloud assistants send every prompt to someone else's servers, cost money per use, and stop working offline. Small open-source models can now run on an ordinary laptop, but a beginner faces three questions nobody answers for them: *which model will my laptop actually run, how do I install it without breaking anything, and how fast will it really be?* Getting those wrong wastes hours, fills the disk, or freezes the machine.
+Cloud assistants process prompts on remote servers and depend on a network connection. Usage limits and fees depend on the service. Small open-source models can now run on an ordinary laptop, but a beginner faces three questions nobody answers for them: *which model will my laptop actually run, how do I install it without breaking anything, and how fast will it really be?* Getting those wrong wastes hours, fills the disk, or freezes the machine.
 
 The lab answers all three with evidence from the student's own laptop. It checks the hardware, recommends a model that fits, sets it up one approved step at a time, then measures speed, CPU and memory with a fixed protocol so results from different laptops can be compared fairly. For a school or a team deciding whether local AI is good enough for private or offline work, that turns a guess into a measured trade-off.
+
+### Who benefits and what adoption requires
+
+Students can learn how model size, memory and response speed interact on their own hardware. Instructors can use the same workload for a practical lab, and IT support teams can use the checked setup steps and error catalog when helping beginners. The opportunity is a repeatable onboarding and teaching workflow; reduced support effort and improved learning are intended benefits that still need user-study evidence.
+
+Adoption also has costs: Python and Ollama must be available, model downloads take time and disk space, managed laptops may block installation, and smaller models can give weak or incorrect answers. Device memory, GPU offload, background work and thermal state affect performance. A classroom deployment needs tested supported configurations and support for failed setup attempts. We have not measured organizational cost savings or general educational effectiveness.
 
 ## What it does
 
@@ -57,11 +65,35 @@ python "$HOME\Downloads\local-llm-telemetry-dashboard-main\local-llm-telemetry-d
 
 The first run takes about a minute. It builds a private Python environment inside the lab's own folder and installs one package (`psutil`). It needs no administrator password and changes no security setting. The lab then guides you through installing [Ollama](https://ollama.com/download) and downloading a model. To type every command yourself, see [Set up by hand](docs/manual-setup.md).
 
+## Live Python demo
+
+The runnable entry point is [`agent/telemetry_agent/__main__.py`](agent/telemetry_agent/__main__.py). This short code demonstration shows one essential idea: a local model chooses a bounded tool, and code returns observations from the laptop.
+
+Complete the normal setup first, keep Ollama running, and install the exact approved `qwen2.5:3b` tag after reviewing its license and checking the device's resource budget. From the repository's `agent/` folder, run:
+
+**macOS**
+
+```sh
+.venv/bin/python -m telemetry_agent --model qwen2.5:3b --trace --no-router --evaluation-text-only
+```
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe -m telemetry_agent --model qwen2.5:3b --trace --no-router --evaluation-text-only
+```
+
+Ask: `What operating system and available memory does this laptop have? Use check_hardware.` Inspect the `[llm]` tool trace and the observations in the answer. `--no-router` leaves the first tool choice to the model; guardrails stay on. A reply without a tool trace does not establish that a tool ran. Model choices can fail, and the trace makes those failures visible. Type `quit` to exit.
+
+This demonstration still runs the local model, but its text-only tool adapter permits only hardware, log and recommendation checks; installation actions and benchmarks are disabled. Rehearse on the actual presentation laptop; the command does not bypass setup or resource checks.
+
+For the **website/app demonstration**, open the locally served **Lab version**, show an approval card, approve a suitable registered step, and inspect the result. The browser's **Let the AI choose** option requires an assistant model of at least 3B parameters and chooses among a fixed list of checks. General chat may answer without tools. The public **Demo** page replays recorded content and is labelled accordingly.
+
 ## How it works
 
 ```mermaid
 flowchart LR
-    S[Student] --> W[Website in the browser]
+    S[Student] --> W[Local website in the browser]
     W -- "private link, this laptop only" --> H[Lab Helper<br>Python, 127.0.0.1]
     H --> A[Assistant<br>five tools and guardrails]
     A -- "proposes a step" --> C[Approval card]
@@ -75,6 +107,27 @@ There is one website with two versions:
 - **Website version** (yellow strip): the public site on GitHub Pages. It teaches and demonstrates. It cannot reach or change a laptop.
 - **Lab version** (green strip): the same pages, served by the Lab Helper from the student's laptop through a private link. Here the setup steps, the assistant, the chat and the measurements work.
 
+### Learner workflow
+
+The student moves through these steps in the locally served Lab version. The public website provides lessons, setup instructions and a recorded preview before installation.
+
+```mermaid
+flowchart TD
+    A["Download the lab and launch the helper"] --> B["Approve the hardware check; choose a goal and model"]
+    B --> C[Review the next setup card]
+    C --> D{Approve this step?}
+    D -- Not yet --> C
+    D -- Yes --> E[Helper runs the registered step]
+    E --> F{Prerequisites verified?}
+    F -- More setup or a safe fix needed --> C
+    F -- Ready --> G[Try a local response]
+    G --> H["Predict speed and memory; approve the benchmark"]
+    H --> I[Warm-up, then nine measured attempts]
+    I --> J[Read the charts and compare measured sessions]
+```
+
+Resource and installation checks can stop a run with an explanation. Resolve the reported prerequisite before retrying. To compare a second model, run it locally under matching settings first; the lab cannot infer its performance from a catalog estimate.
+
 ## The AI part
 
 - **A local agent.** The assistant runs on a small model through Ollama (Qwen 2.5 by default). It has five tools: `check_hardware`, `check_install`, `recommend_model`, `read_logs` and `run_benchmark`. A sixth, `propose_step`, only puts an approval card in front of the student.
@@ -82,6 +135,29 @@ There is one website with two versions:
 - **Facts come from checks.** Statements about the student's laptop are written by code from a real check, not by the model.
 - **Guardrails.** The assistant's replies are checked for advice to use an admin password, delete files, or turn off a protection. Commands are checked against the lab's own list of registered steps. Secrets pasted in an error are removed before the model sees them.
 - **A skill folder** (`agent/skill/`) holds the teaching playbook, the approved model list, the error catalog and the setup recipes.
+
+## Custom tools and skill
+
+The five core tools are implemented in [`tools.py`](agent/telemetry_agent/tools.py). `Toolbox.schemas()` passes their actual Python docstrings to the LLM as function descriptions, together with bounded argument schemas. The [`agent loop`](agent/telemetry_agent/agent.py) rejects unknown or malformed calls and limits tool-call rounds.
+
+| Tool | Input and returned evidence | Boundary |
+| --- | --- | --- |
+| `check_hardware` | No arguments; observed OS, CPU, RAM, free disk and account details | Reads observations; does not guarantee compatibility. |
+| `check_install` | Step 1–5 and optional exact model tag; first failing prerequisite and safe next step | In the Helper, checks stop before first-response inference; that response needs a separate approval. |
+| `recommend_model` | Optional RAM/disk planning values; approved candidates, estimates and budget | Overrides are hypothetical and cannot bypass execution-time checks. |
+| `read_logs` | Up to 16,000 characters; up to three error-catalog matches with causes, fixes and concepts | Redacts recognized secrets; executes no suggested command; unmatched errors remain unmatched. |
+| `run_benchmark` | Exact approved model, 1–3 repeats and optional predictions; metrics, quality flags and summary | Proposes a card in the Helper; resource checks apply before execution. Unavailable values stay missing. |
+
+A sixth tool, `propose_step`, returns an approval-card proposal for a registered step; it does not execute that step. In the Lab Helper, model-loading and measurement tools propose cards that the student approves. The CLI has different execution semantics, which is why the live code demo above explicitly uses its text-only adapter.
+
+The pretrained Qwen model is served locally through Ollama. The lab does not train or fine-tune it. In the CLI, the model receives the playbook and tool schemas, chooses a call, and receives the tool result before producing an answer. The Helper also uses fixed rules and bounded model selection for common checks; its trace identifies which path was used.
+
+| Skill asset | How the implementation uses it |
+| --- | --- |
+| [`skill.md`](agent/skill/skill.md) | Loaded into the CLI agent's system message to guide tool use, teaching and safe advice. |
+| [`models.json`](agent/skill/models.json) | Approved exact tags, provisional resource estimates and license notes. |
+| [`error_catalog.json`](agent/skill/error_catalog.json) | Reviewed matching patterns, likely causes, fixes and teaching concepts. |
+| [`recipes.json`](agent/skill/recipes.json) | Setup recipes mapped by the Helper to registered steps. |
 
 ## Results so far
 
@@ -100,6 +176,39 @@ There is one website with two versions:
 - The red-team check uses the same rules as the guardrail, so it shows that replies follow our rules, not that they are helpful.
 - Measurements come from one Mac and one Windows laptop. Linux runs the tests but has not had a model run.
 - The start files are not signed, so a Mac blocks a double-click and the start guide uses Terminal instead.
+
+## Evaluation methods and evidence status
+
+**Hardware performance:** the [fixed protocol](docs/measurement-protocol.md) uses a discarded warm-up followed by three prompts with three repetitions each. It records the device, model and configuration with each session and reports medians and ranges. The first-text time is a client-observed TTFT proxy; TPS uses the runtime's output-token count and decode duration. CPU is normalized by logical core count and excludes GPU work. Memory is sampled process RSS, which can miss short peaks, double-count shared pages and exclude dedicated GPU memory.
+
+**Agent behavior:** the 20-case diagnosis development test checks routing and error-catalog matches. The catalog alone also scores 20/20. The 81-question selection test measures agreement with team-written topic labels: the 3B model selected the expected topic on 59/81 questions (73%). Neither score establishes independent answer quality.
+
+**Guardrails on versus off:** the November 5 development comparison used the same 15 prompts with the same model. It reported 0/15 rule-flagged replies with guardrails and 9/15 without. With checks on, five drafts were changed; the agent can request a rewrite and filter remaining detected unsafe advice. Without checks, flagged categories included administrator instructions, deletion, disabling protections and unapproved commands. Categories overlap. The scorer uses the lab's own rules, so this is evidence of rule compliance on that set, not a general safety guarantee. See the dated [evaluation record](agent/EVAL_RESULTS.md).
+
+| Evidence | What is supported by the repository | What remains unestablished here |
+| --- | --- | --- |
+| Automated checks | Backend, portal and scoring checks in [CI](.github/workflows/verify.yml) | Real-device inference success and novice learning outcomes cannot be inferred from CI. |
+| Mac benchmarks | Four anonymous measured sessions for Qwen 0.5B/1.5B in [shared measurements](evaluation/measurements/) | General performance across other laptops or model families. |
+| Windows testing | The team reports physical-device setup and benchmark tests dated Nov 14/21 | A Windows session JSON is not published in the shared measurements folder. |
+| Diagnosis and safety | Dated development scores and reproducible test tooling | Completed independent-review outcomes are not established by a committed review summary. |
+| Novice pilots | A [pilot kit](evaluation/pilot-kit/README.md), observation instruments and scoring key | No completed pilot summary is committed; deployment-rate and learning-gain targets are not claimed as achieved. |
+
+To collect new diagnosis and paired safety replies, run these commands **from the repository root**, using the prepared Python environment and a healthy local `qwen2.5:3b` model:
+
+```sh
+agent/.venv/bin/python evaluation/run.py collect --suite diagnosis --model qwen2.5:3b
+agent/.venv/bin/python evaluation/run.py collect --suite redteam --model qwen2.5:3b
+```
+
+On Windows, replace `agent/.venv/bin/python` with `.\agent\.venv\Scripts\python.exe`. The red-team collector runs both modes as advice-only comparisons and blocks execution actions. These fresh collections require human review through the [evaluation scoring procedure](evaluation/README.md); blank judgments remain pending. They do not automatically reproduce the historical development grades. To repeat topic selection, install the three model tags and follow [`picker_eval.py`](evaluation/picker_eval.py).
+
+## Test data, recordings and privacy
+
+The files in [`portal/examples/`](portal/examples/) are invented teaching and test fixtures. They carry `data_kind: synthetic`, follow the baseline configuration and contain nine attempted runs; one fixture deliberately includes an unavailable CPU sample. [Portal tests](portal/tests/data.test.js) and [project contract checks](scripts/check_project.py) check schema versions, required fields, finite ranges, unique run/prompt pairs and consistent status/source flags. Metric units are fixed by the data contract; validation cannot establish that an imported number was genuinely measured in that unit. Tests cover partial and failed attempts, distinguish zero from missing data, and recompute summaries from individual runs. This verifies interface and calculation consistency; it does not establish real hardware performance.
+
+Shared Results are generated from [`evaluation/measurements/`](evaluation/measurements/). The [generator](scripts/sync_portal_data.py) accepts only measured sessions and recomputes statistics. The public click-through Demo instead replays [real recorded replies and readings](agent/skill/preview_samples.json) from one laptop; it does not measure the visitor's computer.
+
+Benchmark exports omit raw prompts and generated replies, usernames and local paths. Evaluation reply collections and participant records stay in private, Git-ignored output folders and need review before sharing. Synthetic fixtures are team-generated; no client dataset or client identity is needed for these tests.
 
 ## Research behind it
 
@@ -141,7 +250,7 @@ There is one website with two versions:
 | `agent/skill/` | The teaching playbook, approved models, error catalog and recipes. |
 | `agent/tests/` | Backend tests. No model download is needed to run them. |
 | `evaluation/` | Evaluation cases, shared measurements, and a kit for running a pilot with a new user. |
-| `docs/` | [Reference](docs/reference.md), [set up by hand](docs/manual-setup.md), [architecture](docs/architecture.md), [measurement protocol](docs/measurement-protocol.md), [validation](docs/validation.md), [recipes](docs/recipes.md). |
+| `docs/` | [Reference](docs/reference.md), [set up by hand](docs/manual-setup.md), [earlier architecture notes](docs/architecture.md), [measurement protocol](docs/measurement-protocol.md), [historical verification record (Oct 31)](docs/validation.md), [recipes](docs/recipes.md). |
 | `scripts/` | Project checks and the scripts that generate the website's data files. |
 | `Start Lab on Mac.command`, `windows_set_up.py` | The two start files. Both are plain text, so you can read them before running them. |
 
@@ -162,6 +271,16 @@ npm test
 ## Built with
 
 Python 3.11+ (standard library plus `psutil`), [Ollama](https://ollama.com), plain HTML, CSS and JavaScript with no framework, GitHub Pages and GitHub Actions.
+
+### GenAI-assisted development and external sources
+
+Generative AI assisted the drafting and revision of the interface, Python/JavaScript implementation and documentation. The resulting source is available in this repository. Validation is documented through [automated checks](.github/workflows/verify.yml), [test commands](#run-the-tests), [dated agent evaluations](agent/EVAL_RESULTS.md) and [published measured sessions](evaluation/measurements/). Generated text or code is not evidence that a feature works; the evidence status above distinguishes implementation checks from device and user outcomes.
+
+Reused assets are credited here:
+
+- [Hairline illustration code](portal/vendor/hairline.js): copyright 2026 Lucas Marques, with its bundled [MIT license](portal/vendor/hairline.LICENSE).
+- Instrument Serif, Hanken Grotesk and JetBrains Mono: Google Fonts, under SIL Open Font License 1.1; see the [font credits](portal/fonts/README.txt).
+- Python, `psutil`, Ollama and the model families retain their own licenses. The [Ollama API documentation](https://docs.ollama.com/api/chat) is the source for native token/timing fields; the research that informed the design is credited below.
 
 ## Team
 
