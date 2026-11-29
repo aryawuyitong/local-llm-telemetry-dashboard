@@ -175,7 +175,7 @@ Team 14, CMU Heinz College.
 | Yichen (Gloria) Wang | [@yichenw4](https://github.com/yichenw4) | Master's student in AI Systems Management at CMU Heinz College, bringing product development and design experience to AI product work. |
 | Faith Ajumobi | [@ajumobikorede](https://github.com/ajumobikorede) | _Add a one-line bio._ |
 
-**Project board:** _Add the link to the team's kanban board (done / in progress / to do)._
+**Project board:** [Team 14 Kanban board](https://github.com/users/Samuel8M/projects/4/views/1)
 
 ## References
 
