@@ -8,13 +8,36 @@ A guided lab that helps a beginner run a small AI model on their own laptop, and
 
 Team 14's client project for CMU 95-891 Introduction to Artificial Intelligence, Fall 2026.
 
+## Why it matters
+
+Cloud assistants send every prompt to someone else's servers, cost money per use, and stop working offline. Small open-source models can now run on an ordinary laptop, but a beginner faces three questions nobody answers for them: *which model will my laptop actually run, how do I install it without breaking anything, and how fast will it really be?* Getting those wrong wastes hours, fills the disk, or freezes the machine.
+
+The lab answers all three with evidence from the student's own laptop. It checks the hardware, recommends a model that fits, sets it up one approved step at a time, then measures speed, CPU and memory with a fixed protocol so results from different laptops can be compared fairly. For a school or a team deciding whether local AI is good enough for private or offline work, that turns a guess into a measured trade-off.
+
 ## What it does
 
 - **Sets up a local model one approved step at a time.** Each step is a card that shows the exact command, how long it takes, how much space it uses, whether it needs the internet or a password, what it costs, and how to undo it.
 - **Answers questions with a local assistant.** The assistant runs on the student's own model, uses five tools to check the real laptop, and can only propose a step. It never runs one.
 - **Lets the student use the model.** Chat with it offline, or ask two models the same question and compare the answers and the speed.
 - **Measures the laptop.** The student guesses the speed and memory first, then the lab measures time to first word, tokens per second, CPU and peak memory.
-- **Teaches before anything is installed.** The public website has a click-through demo, four hands-on lessons, a catalog of every setup with its commands, and results from real laptops.
+- **Teaches before anything is installed.** The public website has a click-through demo, five hands-on lessons (including "cloud or local?"), a speed-vs-memory trade-off chart, a catalog of every setup with its commands, and results from real laptops.
+
+## Project scope
+
+**In scope**
+
+- Student laptops: macOS on Apple Silicon and Windows 11, using a normal user account with no administrator password.
+- Small open-weight models, 4-bit quantized (Q4_K_M), run through [Ollama](https://ollama.com): Llama 3.2, Gemma 2, Phi-3.5, Mistral 7B and Qwen 2.5, from 0.5B to 7B parameters (`agent/skill/models.json`).
+- A standardized workload: three fixed prompt classes (short, medium, long), one warm-up, three repeats, temperature 0, 128 output tokens, 2,048-token context ([measurement protocol](docs/measurement-protocol.md)).
+- Process-level metrics: time to first word, decode tokens per second, CPU normalized to logical cores, and peak resident memory.
+- Teaching: a public website that explains every step and shows the measured trade-offs.
+
+**Out of scope**
+
+- Answer quality or accuracy. The lab measures speed and resources, not how good the replies are.
+- GPU utilization and dedicated video memory, energy use and temperature.
+- Linux laptops (the tests run on Linux, but no model has been measured there), phones, servers and cloud APIs.
+- Fine-tuning, models above about 7B parameters, and anything that needs an administrator password.
 
 ## Try it
 
@@ -77,6 +100,37 @@ There is one website with two versions:
 - Measurements come from one Mac and one Windows laptop. Linux runs the tests but has not had a model run.
 - The start files are not signed, so a Mac blocks a double-click and the start guide uses Terminal instead.
 
+## Research behind it
+
+**MELTing point** (Laskaridis et al., MobiCom 2024) is the closest research to this project: it built an automation harness to benchmark LLMs on consumer devices, measuring end-to-end and per-stage performance alongside memory and energy, and found that energy use and heat make continuous on-device execution hard. It shaped our protocol: a fixed set of prompts, a discarded warm-up, repeated runs reported as medians, and recording the device and runtime with every session. It also names what we don't yet measure, energy and thermal throttling, which is on our list below.
+
+**AWQ** (Lin et al., MLSys 2024) shows why laptop-scale LLMs are possible at all: low-bit weight-only quantization cuts the memory footprint and the memory traffic that limit token generation on edge devices, with little loss in quality. That is the reason the catalog uses 4-bit builds and why the fit check reasons from file size to memory. Our models use llama.cpp's Q4_K_M format through Ollama rather than AWQ itself, but the trade-off is the same.
+
+**On-Device Language Models: A Comprehensive Review** (Xu et al., 2024) frames the field: compression, hardware acceleration and edge-cloud collaboration, and the balance between performance and resource use. It informed the lab's lesson on local versus cloud AI and the decision to present results as trade-offs rather than a single winner.
+
+**NIST AI 600-1** (2024) gave the structure for the Responsible AI section below.
+
+## Responsible AI
+
+- **Privacy by design.** Prompts, replies and measurements stay on the laptop. The public website has no analytics and never uploads files; imported results are processed in browser memory and cleared on reload. Secrets pasted into an error message are removed before the assistant sees them.
+- **Human in control.** The assistant can only propose a step. Every change appears as an approval card stating time, disk space, internet, password, cost and how to undo it, and nothing runs until the student approves. The lab never asks for an administrator password or to turn off a security feature.
+- **Guardrails, tested and caveated.** Replies are checked for unsafe advice and commands are limited to the lab's own reviewed list. In 15 red-team prompts the guardrails produced 0 unsafe replies (9 without them); because the test uses the same rules as the guardrail, we report it as rule compliance, not proof of safety.
+- **Honest measurements.** Facts about the laptop come from real checks, not from the model. Synthetic example data is labeled on every chart and table and is never mixed with measured data. Limits of each metric (TTFT is a proxy, CPU excludes GPU work, RSS can double-count shared pages) are stated next to the numbers.
+- **Confabulation.** Small local models can sound confident and be wrong. The lab says so in its lessons and does not use model output as a source of facts about the laptop.
+- **Licenses and client privacy.** Models keep their own licenses (Llama, Gemma, Phi, Mistral, Qwen) and no model weights are published here. The client is not named, and no participant data is published.
+- **Access and cost.** Everything is free and runs on hardware students already own, but slower or 8 GB laptops get smaller models, so results differ by device. The fit check exists so no one is pushed into a model that freezes their machine.
+
+## What's next
+
+- **Measure the named model families.** The catalog includes Llama 3.2, Gemma 2, Phi-3.5 and Mistral 7B, but the shared measurements so far are Qwen 2.5 only. The next step is running the same protocol for each family on several laptops and publishing the sessions in `evaluation/measurements/`.
+- **More and different laptops.** Results come from one Mac and one Windows laptop. We want 8 GB machines, Intel Macs and Linux in the dataset.
+- **Energy and heat.** Following MELT, record battery drain and thermal throttling during long runs.
+- **Quality next to speed.** A small, fixed set of graded questions so students can see what a faster, smaller model gives up.
+- **Real install errors.** The 20 diagnosis cases came from our own error catalog; a pilot with new users would test the assistant on errors we didn't write.
+- **Second runtime.** llama.cpp execution is pending a trusted manifest and timing adapter, and the start files still need signing so a Mac accepts a double-click.
+
+**Open concerns:** prompt caching in Ollama is not fully controlled, so repeats are not strictly independent; and a schema-valid results file is not proof that it came from a real laptop.
+
 ## What's in this repository
 
 | Folder | What it holds |
@@ -110,6 +164,24 @@ Python 3.11+ (standard library plus `psutil`), [Ollama](https://ollama.com), pla
 
 ## Team
 
-Team 14: Rohan Suri, Yitong Wu, Samuel McMillan, Yichen Wang and Faith Ajumobi.
+Team 14, CMU Heinz College.
+
+| Member | GitHub | Bio |
+| --- | --- | --- |
+| Rohan Suri | [@RohanSuri214](https://github.com/RohanSuri214) | _Add a one-line bio._ |
+| Yitong Wu | [@aryawuyitong](https://github.com/aryawuyitong) | _Add a one-line bio._ |
+| Samuel McMillan | [@Samuel8M](https://github.com/Samuel8M) | _Add a one-line bio._ |
+| Yichen (Gloria) Wang | [@yichenw4](https://github.com/yichenw4) | Master's student in AI Systems Management at CMU Heinz College, bringing product development and design experience to AI product work. |
+| Faith Ajumobi | _Add GitHub link_ | _Add a one-line bio._ |
+
+**Project board:** _Add the link to the team's kanban board (done / in progress / to do)._
+
+## References
+
+1. Laskaridis, S., Katevas, K., Minto, L., and Haddadi, H. (2024). MELTing point: Mobile Evaluation of Language Transformers. *Proceedings of the 30th Annual International Conference on Mobile Computing and Networking (ACM MobiCom 2024)*, 890–907. [arXiv:2403.12844](https://arxiv.org/abs/2403.12844)
+2. Lin, J., Tang, J., Tang, H., Yang, S., Chen, W.-M., Wang, W.-C., Xiao, G., Dang, X., Gan, C., and Han, S. (2024). AWQ: Activation-aware Weight Quantization for On-Device LLM Compression and Acceleration. *Proceedings of Machine Learning and Systems 6 (MLSys 2024)*. [arXiv:2306.00978](https://arxiv.org/abs/2306.00978)
+3. Xu, J., Li, Z., Chen, W., Wang, Q., Gao, X., Cai, Q., and Ling, Z. (2024). On-Device Language Models: A Comprehensive Review. [arXiv:2409.00088](https://arxiv.org/abs/2409.00088)
+4. National Institute of Standards and Technology (2024). *Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile* (NIST AI 600-1). [doi:10.6028/NIST.AI.600-1](https://doi.org/10.6028/NIST.AI.600-1)
+5. Ollama API documentation: [native chat metadata](https://docs.ollama.com/api/chat), used for token counts and decode timing.
 
 The project was built for an external client. No client details, participant data, model weights or runtime binaries are published here. Models and dependencies keep their own licenses.

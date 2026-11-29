@@ -19,6 +19,7 @@
   <script src="lab-data.js" defer></script>
   <script src="measured-data.js" defer></script>
   <script src="guide.js" defer></script>
+  <script src="specs.js" defer></script>
   <script src="catalog-data.js" defer></script>
   <script src="catalog.js" defer></script>
   <script src="start.js" defer></script>
@@ -75,6 +76,12 @@
             <h2 class="lab-label" id="tool-q">How much memory does your laptop have?</h2>
             <div class="lab-pills" role="group" aria-labelledby="tool-q"><button data-mem="4">4 GB</button><button data-mem="8">8 GB</button><button data-mem="16">16 GB</button><button data-mem="24">24 GB</button><button data-mem="32">32 GB+</button></div>
             <p class="lab-hint" id="mem-help"></p>
+            <details class="specs-box"><summary>Not sure? Paste your laptop's specs</summary>
+              <p class="lab-hint">Mac: open Terminal and run <code class="cmd">system_profiler SPHardwareDataType</code>. Windows: open PowerShell and run <code class="cmd">systeminfo</code>. Copy everything it prints and paste it here. English and Chinese system languages both work.</p>
+              <form id="specs-form"><textarea id="specs-text" rows="4" aria-label="Your laptop's specs" placeholder="Memory: 16 GB"></textarea><button class="button secondary" type="submit">Read my specs</button></form>
+              <div id="specs-out" aria-live="polite"></div>
+              <p class="lab-hint">Read in your browser and then cleared. Nothing is sent anywhere or saved.</p>
+            </details>
           </div>
           <div class="lab-answer" id="answer" aria-live="polite"><p class="lab-ghost">Pick one to see<br>what you can run.</p></div>
         </div>
@@ -148,8 +155,47 @@
     </section>
 
     <section id="view-learn" class="view" hidden aria-labelledby="learn-title">
-      <div class="page-intro"><p class="eyebrow">LEARN</p><h1 id="learn-title">How it works, <em>hands-on.</em></h1><p>Four small tools to try, in the order you'll meet each idea. Guess first, then see what really happens. Nothing is scored or saved.</p></div>
+      <div class="page-intro"><p class="eyebrow">LEARN</p><h1 id="learn-title">How it works, <em>hands-on.</em></h1><p>Five small tools to try, in the order you'll meet each idea. Guess first, then see what really happens. Nothing is scored or saved.</p></div>
       <div class="lab-app how" id="how-body"></div>
+      <section class="lab-app agent-explain" aria-labelledby="agent-title">
+        <p class="eyebrow">THE LAB'S ASSISTANT</p><h2 id="agent-title">How the Lab Helper agent works</h2>
+        <p>In the downloaded lab, you can ask a helper questions in plain words. It is a small AI agent: a local model (Qwen 2.5 by default) that decides which of five fixed tools to run, reads their results, and answers. It runs on your laptop next to the model, so this website shows a recorded demo of it instead.</p>
+        <div class="arch-map"><h3>One message, step by step</h3>
+          <ol class="arch-flow">
+            <li><strong>1. Clean</strong>Passwords, keys and tokens in your message are removed first.</li>
+            <li><strong>2. Pick tools</strong>The model chooses which tools your question needs.</li>
+            <li><strong>3. Run them</strong>The tools read your laptop and return facts, not guesses.</li>
+            <li><strong>4. Answer</strong>The model writes a reply from those facts, at most five tool calls per reply.</li>
+            <li><strong>5. Check</strong>A safety check reads the reply. Unsafe advice is rewritten or removed.</li>
+            <li><strong>6. Ask you</strong>Anything that changes your laptop becomes an approval card. Nothing runs until you press Approve.</li>
+          </ol></div>
+        <div class="agent-grid">
+          <div class="card"><h3>The five tools</h3><ul>
+            <li><code>check_hardware</code> reads memory, disk and chip.</li>
+            <li><code>check_install</code> checks what's set up and what's next.</li>
+            <li><code>recommend_model</code> picks a model your memory can hold.</li>
+            <li><code>read_logs</code> matches an error to a known fix.</li>
+            <li><code>run_benchmark</code> measures speed and memory with the team's protocol.</li></ul>
+            <p class="small muted">A sixth action, <code>propose_step</code>, only drafts an approval card. It can't run anything itself.</p></div>
+          <div class="card"><h3>What it will never do</h3><ul>
+            <li>Ask for your password or admin rights.</li>
+            <li>Turn off a security setting, or tell you to.</li>
+            <li>Send your questions or results anywhere.</li>
+            <li>Run a command you haven't approved, or one outside the fixed list.</li></ul>
+            <p class="small muted">The team tests these rules with 40 written cases, with and without the safety check, and keeps the results in <a href="https://github.com/aryawuyitong/local-llm-telemetry-dashboard/tree/main/evaluation" target="_blank" rel="noopener noreferrer">the evaluation folder</a>.</p></div>
+          <div class="card"><h3>Why it stays on your laptop</h3><p>The helper has to read your laptop's memory, disk and error messages, and it can propose commands. Doing that from a website would mean sending those details to a server and giving a website a way to act on your computer. Keeping it local means none of that leaves the laptop, and you can read every tool in the code.</p></div>
+        </div>
+        <details class="manual-path"><summary>Research behind the project</summary><ul>
+          <li>Laskaridis et al. (2024), <em>MELTing point: Mobile evaluation of language transformers</em>, MobiCom 2024. Measuring models on real consumer devices; why memory and energy limit what runs, and why repeat runs matter.</li>
+          <li>Lin et al. (2024), <em>AWQ: Activation-aware weight quantization</em>, MLSys 2024. Why 4-bit models fit on a laptop with little quality loss.</li>
+          <li>Xu et al. (2024), <em>On-device language models: A comprehensive review</em>. The trade-offs between size, speed and quality on personal devices.</li>
+          <li>NIST AI 600-1 (2024), <em>Generative AI profile</em>. The risk framework behind the helper's guardrails and approval cards.</li></ul></details>
+        <details class="manual-path"><summary>Responsible AI: what we measure, and what we don't claim</summary><ul>
+          <li>Numbers come only from real runs that people chose to share. Made-up example data is always labelled as an example.</li>
+          <li>A results file holds no name, account or folder path. This website has no analytics and stores nothing unless you switch it on.</li>
+          <li>Small local models make more mistakes than large cloud ones. The lab says so, and the measurements cover speed and memory, not answer quality.</li>
+          <li>A few laptops are not a benchmark. Results are grouped by chip and memory and shown with their range.</li></ul></details>
+      </section>
       <div class="learn-layout learn-solo">
         <section class="concept-panel" aria-labelledby="concept-title"><p class="eyebrow">GLOSSARY</p><h2 id="concept-title">Eight ideas, in a few lines each</h2><div class="concept-grid">
           <details><summary><span>★</span> Local vs. cloud AI</summary><p>A cloud service such as ChatGPT runs its model on someone else's computers, and your words travel there and back. A local model runs on your own laptop, so your words stay here and it works without internet once it's set up. The trade-off: your laptop's memory limits how big a model you can run, so local models are usually smaller and make more mistakes.</p></details>

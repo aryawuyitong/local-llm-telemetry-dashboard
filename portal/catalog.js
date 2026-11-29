@@ -20,7 +20,17 @@
     return rows.sort((a, b) => (b.ram_gb === memoryGb) - (a.ram_gb === memoryGb));
   }
   const speedText = m => (m.tps_low === m.tps_high ? `${Math.round(m.tps)}` : `${Math.round(m.tps_low)}–${Math.round(m.tps_high)}`);
-  const api = { totals, costLine, measuredFor, speedText };
+  // Trade-off view of the shared measurements: one point per laptop kind and model, only where both numbers exist.
+  function tradeoffPoints(measured) {
+    return (measured && measured.kinds || []).flatMap(k => k.models.filter(m => m.tps > 0 && m.peak_mib > 0)
+      .map(m => ({ device: k.device, model: m.model, tps: m.tps, gib: Math.round(m.peak_mib / 102.4) / 10, seconds: answerSeconds(m, 128) })));
+  }
+  // Seconds until a reply of `tokens` tokens is finished: time to the first word, then writing at the measured speed.
+  function answerSeconds(m, tokens) {
+    if (!(m.tps > 0)) return null;
+    return Math.round(((m.ttft_ms || 0) / 1000 + tokens / m.tps) * 10) / 10;
+  }
+  const api = { totals, costLine, measuredFor, speedText, tradeoffPoints, answerSeconds };
   root.LocalLabCatalogPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !document.getElementById('catalog-recipes')) return;
@@ -75,6 +85,32 @@
   // ---------------------------------------------------------------- real results from real laptops
   const box = document.getElementById('real-results');
   if (!box) return;
+  const COLORS = ['#2f6b55', '#3157cf', '#a8461f', '#7d6410', '#6b3fa0'];
+  function tradeoffHtml(points) {
+    if (!points.length) return '';
+    const devices = [...new Set(points.map(p => p.device))], color = p => COLORS[devices.indexOf(p.device) % COLORS.length];
+    const W = 460, H = 260, L = 48, R = 16, T = 16, B = 40;
+    const nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+    const maxX = 4 * nice(Math.max(...points.map(p => p.gib)) * 1.25 / 4), maxY = 4 * nice(Math.max(...points.map(p => p.tps)) * 1.15 / 4);
+    const x = v => L + (v / maxX) * (W - L - R), y = v => H - B - (v / maxY) * (H - T - B);
+    const ticks = (max, n) => Array.from({ length: n + 1 }, (_, i) => Math.round(max / n * i * 10) / 10);
+    const scatter = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed against peak memory for each measured model"><g font-size="11" fill="#62716c">
+      ${ticks(maxY, 4).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#d8ddd3"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+      ${ticks(maxX, 4).map(v => `<text x="${x(v)}" y="${H - B + 16}" text-anchor="middle">${v}</text>`).join('')}
+      <text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Peak memory (GiB) → more memory</text>
+      <text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Speed (tokens/s)</text></g>
+      ${points.map(p => `<g><circle cx="${x(p.gib)}" cy="${y(p.tps)}" r="7" fill="${color(p)}" fill-opacity=".85"><title>${esc(p.model)} on ${esc(p.device)}: ${p.tps} tokens/s, ${p.gib} GiB</title></circle>
+        <text x="${x(p.gib) + 11}" y="${y(p.tps) + 4}" font-size="12" fill="#192e2b">${esc(p.model)}</text></g>`).join('')}</svg>`;
+    const slow = Math.max(...points.map(p => p.seconds)), sorted = [...points].sort((a, b) => a.seconds - b.seconds);
+    const bars = `<div class="tradeoff-bars">${sorted.map(p => `<div class="tradeoff-bar"><span class="tradeoff-name">${esc(p.model)}<span class="small muted">${esc(p.device)}</span></span>
+      <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="${Math.max(2, p.seconds / slow * 100)}" height="10" rx="2" fill="${color(p)}"/></svg><b>${p.seconds.toFixed(1)} s</b></div>`).join('')}</div>`;
+    return `<h2 class="tradeoff-title">The trade-off: speed against memory</h2>
+      <p>Bigger models usually answer better, but they need more memory and write more slowly. Each point is one model on one kind of laptop.</p>
+      <div class="tradeoff-grid"><div class="card"><h3>Speed vs. peak memory</h3>${scatter}<p class="small muted">Up and to the left is better: fast, and light on memory.</p></div>
+        <div class="card"><h3>Time to a full answer</h3><p class="small muted">A 128-token reply (about a short paragraph): time to the first word, plus writing at the measured speed.</p>${bars}</div></div>
+      ${devices.length > 1 ? `<p class="small">${devices.map(d => `<span class="tradeoff-key" data-c="${COLORS[devices.indexOf(d) % COLORS.length]}"></span>${esc(d)}`).join(' &nbsp; ')}</p>` : ''}
+      <p class="small muted">Only models someone has measured appear here. ${points.length < 4 ? 'So far that is only a few small models; Llama, Gemma, Phi and Mistral appear once their results are shared.' : ''}</p>`;
+  }
   const kinds = measured.kinds.length;
   box.innerHTML = kinds ? `<p><strong>${measured.sessions} measurement sessions from ${kinds} kind${kinds === 1 ? '' : 's'} of laptop so far.</strong> Each was shared by someone who ran the lab. A results file doesn't say who sent it, so laptops are grouped by chip and memory.</p>
     <div class="card table-wrap"><table><caption class="sr-only">What real laptops measured</caption>
@@ -82,7 +118,9 @@
       <tbody>${measured.kinds.map(k => k.models.map(m => `<tr><td>${esc(k.device)}<div class="small muted">${esc(k.os)}</div></td><td>${esc(m.model)}</td><td class="num">${esc(speedText(m))}</td>
         <td class="num">${m.ttft_ms == null ? '–' : m.ttft_ms + ' ms'}</td><td class="num">${m.peak_mib == null ? '–' : (m.peak_mib / 1024).toFixed(1) + ' GiB'}</td><td class="num">${m.runs}</td><td>${esc(m.last)}</td></tr>`).join('')).join('')}</tbody></table></div>
     <p class="small muted">Speed is the middle result of each session; a range means sessions differed. These are a few people's laptops, not a benchmark, so yours may differ.</p>
+    ${tradeoffHtml(tradeoffPoints(measured))}
     <details class="cat-share"><summary>Add your laptop</summary><p>Run a measurement in the lab's <strong>Measure</strong> page, then press <strong>Download JSON</strong>. The file has no name, account or folder path in it. Open it to check, then send it to the team. The lab never sends anything for you.</p>
       <p><a href="https://github.com/aryawuyitong/local-llm-telemetry-dashboard/tree/main/evaluation/measurements" target="_blank" rel="noopener noreferrer">How shared results are checked and added</a></p></details>`
     : '<p>No one has shared a measurement yet.</p>';
+  box.querySelectorAll('.tradeoff-key').forEach(s => { s.style.background = s.dataset.c; });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
