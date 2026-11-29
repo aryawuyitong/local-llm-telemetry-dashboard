@@ -170,7 +170,7 @@ Team 14, CMU Heinz College.
 | Member | GitHub | Bio |
 | --- | --- | --- |
 | Rohan Suri | [@RohanSuri214](https://github.com/RohanSuri214) | _Add a one-line bio._ |
-| Yitong Wu | [@aryawuyitong](https://github.com/aryawuyitong) | _Add a one-line bio._ |
+| Yitong Wu | [@aryawuyitong](https://github.com/aryawuyitong) | Yitong Wu works on Local AI Lab’s technical development, focusing on local model setup, performance measurement, and making the experience accessible to beginners. |
 | Samuel McMillan | [@Samuel8M](https://github.com/Samuel8M) | _Add a one-line bio._ |
 | Yichen (Gloria) Wang | [@yichenw4](https://github.com/yichenw4) | Master's student in AI Systems Management at CMU Heinz College, bringing product development and design experience to AI product work. |
 | Faith Ajumobi | [@ajumobikorede](https://github.com/ajumobikorede) | _Add a one-line bio._ |
