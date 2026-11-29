@@ -95,11 +95,11 @@ For the **website/app demonstration**, open the locally served **Lab version**, 
 flowchart LR
     S[Student] --> W["Local website<br/>in browser"]
     W -- "private link" --> H["Lab Helper<br/>127.0.0.1"]
-    H --> A["Assistant<br/>tools and guardrails"]
+    H --> A["Assistant<br/>five tools<br/>guardrails"]
     A -- "proposes step" --> C[Approval card]
-    C -- "student approves" --> H
+    C -- "approves" --> H
     H --> O["Ollama<br/>local model"]
-    H --> L[Log and undo list]
+    H --> L[Log and undo]
 ```
 
 There is one website with two versions:
@@ -114,16 +114,16 @@ The student moves through these steps in the locally served Lab version. The pub
 ```mermaid
 flowchart TD
     A["Download lab<br/>Start helper"] --> B["Approve check<br/>Choose model"]
-    B --> C[Review setup card]
+    B --> C[Review card]
     C --> D{Approve?}
     D -- Not yet --> C
-    D -- Yes --> E[Run approved step]
+    D -- Yes --> E["Run approved<br/>step"]
     E --> F{Ready?}
     F -- "Setup or safe fix" --> C
     F -- Yes --> G[Try a prompt]
-    G --> H["Predict TPS / RAM<br/>Approve benchmark"]
-    H --> I["Warm-up<br/>Nine measured attempts"]
-    I --> J["Read charts<br/>Compare local runs"]
+    G --> H["Predict TPS<br/>and RAM<br/>Approve run"]
+    H --> I["Warm-up<br/>Nine attempts"]
+    I --> J["Read charts<br/>Compare runs"]
 ```
 
 Resource and installation checks can stop a run with an explanation. Resolve the reported prerequisite before retrying. To compare a second model, run it locally under matching settings first; the lab cannot infer its performance from a catalog estimate.
