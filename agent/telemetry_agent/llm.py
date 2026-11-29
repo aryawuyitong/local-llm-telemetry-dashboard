@@ -181,9 +181,9 @@ class ChatClient:
         """Models Ollama is holding in memory right now."""
         return [row.get("name") for row in self.native_get("/api/ps").get("models", []) if row.get("name")]
 
-    def unload(self, tag: str) -> None:
+    def unload(self, tag: str, timeout: float | None = None) -> None:
         """Ask Ollama to free this model's memory. The file stays on disk."""
-        with self._request(self._native_url("/api/generate"), {"model": tag, "keep_alive": 0, "stream": False}) as resp:
+        with self._request(self._native_url("/api/generate"), {"model": tag, "keep_alive": 0, "stream": False}, timeout=timeout) as resp:
             resp.read()
 
     def delete_model(self, tag: str) -> None:

@@ -89,6 +89,15 @@ class DoneMeansLogged(unittest.TestCase):
             self.assertTrue(any("hardware" in c["what"].lower() or "laptop" in c["what"].lower() for c in lab.changes()["changes"]))
 
 
+class MeasuredLogLine(unittest.TestCase):
+    def test_a_missing_speed_is_unavailable_not_zero(self):
+        from telemetry_agent.actions import REGISTRY
+        log = REGISTRY["benchmark"].log
+        self.assertEqual(log({"model": "m"}, {"median_tps": None, "peak_ram_mb": None}, True), "Measured m: speed unavailable, peak memory unavailable.")
+        self.assertEqual(log({"model": "m"}, {"median_tps": 92.9, "peak_ram_mb": 577.4}, True), "Measured m: 93 tokens per second, peak memory 577 MiB.")
+        self.assertIn("0 tokens per second", log({"model": "m"}, {"median_tps": 0.0, "peak_ram_mb": 1}, True))  # a real zero stays zero
+
+
 class StartAgain(unittest.TestCase):
     def test_each_system_is_told_the_start_file_the_start_guide_uses(self):
         for system_name, launcher, words in (("Darwin", "Start Lab on Mac.command", "drag"), ("Windows", "windows_set_up.py", "PowerShell")):

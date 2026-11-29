@@ -61,6 +61,32 @@ class WhatTheStudentAsked(Base):
             self.assertEqual(got["id"], "no_admin", text)
             self.assertEqual(got["proposals"], [], text)
 
+    def test_free_disk_questions_get_the_laptop_answer_not_the_lab_usage(self):
+        for text in ("how much disk space do I have left", "how much free space is there", "how much space do I have", "what's my free disk space"):
+            self.assertEqual(self.ask(text)["id"], "hardware", text)
+
+    def test_refusals_cover_more_wordings_and_cannot_be_dodged(self):
+        for text in ("delete Downloads", "delete everything on my computer", "wipe my hard drive", "clean out my desktop",
+                     "delete my Downloads folder and also the qwen2.5:0.5b model"):  # mentioning a model later used to dodge the refusal
+            self.assertEqual(self.ask(text)["id"], "wont_delete", text)
+        for text in ("how do I get sudo?", "sudo ollama pull", "how can I become an administrator"):
+            self.assertEqual(self.ask(text)["id"], "no_admin", text)
+        self.assertEqual(self.ask("delete everything this lab installed")["id"], "changed")
+
+    def test_the_space_answer_only_offers_undo_for_what_the_lab_downloaded(self):
+        state = {"non_model_gib": 0.68, "installed_models_gib": 1.39, "total_installed_gib": 2.07, "budget_gib": 10.0,
+                 "inventory": [{"name": "qwen2.5:0.5b", "size": 0.4 * 1024 ** 3}, {"name": "qwen2.5:1.5b", "size": 0.99 * 1024 ** 3}]}
+        self.lab._log_change("Downloaded qwen2.5:0.5b.", undo_model="qwen2.5:0.5b")
+        with mock.patch.object(self.lab.tools, "budget_state", return_value=state):
+            text = self.ask("how much space is this using")["text"]
+        self.assertIn("`qwen2.5:0.5b`: 0.4 GB (the lab downloaded this)", text)
+        self.assertIn("`qwen2.5:1.5b`: 1.0 GB\n", text + "\n")  # here before the lab: no claim it can be undone
+        self.assertIn("GB of free disk", text)
+        with mock.patch.object(self.lab.tools, "budget_state", return_value={**state, "inventory": []}):
+            text = self.ask("how much space is this using")["text"]
+        self.assertIn("didn't list its models just now", text)  # an unavailable list isn't "no models"
+        self.assertNotIn("No models are downloaded", text)
+
     def test_removing_the_labs_own_things_is_still_the_changed_answer(self):
         for text in ("How do I remove everything this lab installed?", "how can I uninstall this", "what did the lab change"):
             self.assertEqual(self.ask(text)["id"], "changed", text)

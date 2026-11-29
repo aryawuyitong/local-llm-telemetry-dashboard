@@ -281,19 +281,34 @@ class Toolbox:
                             "An approval card has been added below your reply. Tell the learner to approve it there; do not write a command for it."}
         return self.measure_now(model, repeats=repeats, guess_tps=guess_tps, guess_ram_gb=guess_ram_gb)
 
-    UNLOAD_WAIT_S = 6.0
+    UNLOAD_WAIT_S = 8.0
 
-    def _unload_others(self, client, model: str) -> None:
-        """Ask Ollama to free every other model's memory and wait briefly for it to happen. Files stay on disk."""
+    def _free_memory_for(self, model: str) -> None:
+        """Unload every other model Ollama holds in memory, so it isn't counted in this model's numbers, and confirm it.
+        The whole step takes at most UNLOAD_WAIT_S. Raises RuntimeError if memory can't be confirmed free. Files stay on disk."""
+        mine = {model, model + ":latest"}
+        client = ChatClient(self.settings.base_url, model, timeout=min(5.0, self.UNLOAD_WAIT_S))
+        deadline = time.monotonic() + self.UNLOAD_WAIT_S
         try:
-            for other in client.loaded_models():
-                if other != model:
-                    client.unload(other)
-            deadline = time.monotonic() + self.UNLOAD_WAIT_S
-            while time.monotonic() < deadline and any(m != model for m in client.loaded_models()):
-                time.sleep(0.25)
+            others = [m for m in client.loaded_models() if m not in mine]
+            for other in others:
+                if time.monotonic() >= deadline:
+                    break
+                try:
+                    client.unload(other, timeout=max(0.5, deadline - time.monotonic()))
+                except (LLMError, OSError):
+                    pass  # confirmed or not below
+            while others and time.monotonic() < deadline:
+                others = [m for m in client.loaded_models() if m not in mine]
+                if others:
+                    time.sleep(0.25)
         except (LLMError, OSError, ValueError):
-            pass  # the check after this decides whether the measurement can go ahead
+            raise RuntimeError("The lab couldn't check which models are in memory, so it can't promise clean numbers. "
+                               "Make sure Ollama is open, then try again.") from None
+        if others:
+            raise RuntimeError("Another model is still in memory, and the lab couldn't unload it, so this measurement would mix their memory use. "
+                               "Quit Ollama from its menu bar or system tray icon, open it again, then try again. "
+                               "This only frees memory; it does not delete any model.")
 
     def measure_now(self, model: str, repeats: int = 3,
                     guess_tps: float | None = None, guess_ram_gb: float | None = None) -> dict:
@@ -303,21 +318,17 @@ class Toolbox:
         args.update({k: v for k, v in {"guess_tps": guess_tps, "guess_ram_gb": guess_ram_gb}.items() if v is not None})
         try:
             validate_tool_args("run_benchmark", args)
-            provenance = self.ensure_model_ready(model)
-            client = ChatClient(self.settings.base_url, model)
-            if client.metadata(self.settings.runtime)["other_models_resident"]:
-                # Another model in memory would be counted in this one's numbers. The learner has approved the
-                # measurement, so free that memory here, as Compare does, instead of sending them to a terminal.
-                self._unload_others(client, model)
-                if client.metadata(self.settings.runtime)["other_models_resident"]:
-                    raise RuntimeError(
-                        "Another model is still in memory, and the lab couldn't unload it, so this measurement would mix their memory use. "
-                        "Quit Ollama from its menu bar or system tray icon, open it again, then try again. "
-                        "This only frees memory; it does not delete any model."
-                    )
+            # Take the lock first, so a second request that will be turned away can't unload the running one's model.
             if not _BENCHMARK_LOCK.acquire(blocking=False):
                 return {"error": "A benchmark is already running; wait for it to finish.", "busy": True}
             try:
+                # The learner approved the measurement, so free other models' memory here, as Compare does,
+                # before the memory check: a model left over from a chat would otherwise make it fail.
+                if not self._allowed(model):  # cheap checks first: never touch memory for a model that won't be measured
+                    raise ValueError(f"'{model}' is not on the allow-list.")
+                if self.settings.runtime == "ollama":
+                    self._free_memory_for(model)
+                provenance = self.ensure_model_ready(model)
                 summary = collector.run_benchmark(model, self.settings, repeats=repeats,
                                                   guess_tps=guess_tps, guess_ram_gb=guess_ram_gb)
             finally:
