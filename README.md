@@ -20,7 +20,7 @@ The lab answers all three with evidence from the student's own laptop. It checks
 - **Answers questions with a local assistant.** The assistant runs on the student's own model, uses five tools to check the real laptop, and can only propose a step. It never runs one.
 - **Lets the student use the model.** Chat with it offline, or ask two models the same question and compare the answers and the speed.
 - **Measures the laptop.** The student guesses the speed and memory first, then the lab measures time to first word, tokens per second, CPU and peak memory.
-- **Teaches before anything is installed.** The public website has a click-through demo, four hands-on lessons, a catalog of every setup with its commands, and results from real laptops.
+- **Teaches before anything is installed.** The public website has a click-through demo, five hands-on lessons (including "cloud or local?"), a speed-vs-memory trade-off chart, a catalog of every setup with its commands, and results from real laptops.
 
 ## Project scope
 

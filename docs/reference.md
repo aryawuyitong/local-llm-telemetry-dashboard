@@ -31,7 +31,7 @@ The two versions have different menus, and a strip under the header says which o
 | **Home**: what your laptop can run, and the download | **Set up**: the guided steps for your first model |
 | **Demo**: click through the lab with nothing installed | **Catalog**: the same catalog, with a button that sets things up |
 | **Catalog**: every setup, model and app, with each command, cost and undo | **Use it**: talk to a model, and compare two |
-| **Learn**: four hands-on tools and a glossary | **Measure**: guess, measure and read the charts on one page |
+| **Learn**: five hands-on tools, a glossary and how the agent works | **Measure**: guess, measure and read the charts on one page |
 | **Results**: what real laptops measured | **My lab**: health check, receipt, help report and log |
 | | **Learn**: the same tools |
 
@@ -43,7 +43,7 @@ Old links to Models, Apps and Predict & Run still work and open the new pages.
 
 ## How it works, hands-on
 
-The Learn page has four small tools instead of a quiz: a memory slider that shows which models fit, a reply played at real recorded speeds, the five stops a question passes through, and a real approval card with every part explained. Each opens with a guess and then shows the answer. Nothing is scored or saved.
+The Learn page has five small tools instead of a quiz: a memory slider that shows which models fit, a reply played at real recorded speeds, the five stops a question passes through, a real approval card with every part explained, and a cloud-or-local comparison with a decision helper. Each opens with a guess and then shows the answer. Nothing is scored or saved.
 
 The ten-question quiz is off the site for now. Its questions stay in `evaluation/pilot-kit/quiz-and-key.md` for pilots, and its code stays in `portal/app.js`, hidden by the `quiz-off` class.
 

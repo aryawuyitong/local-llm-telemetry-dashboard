@@ -10,7 +10,9 @@ A buildless, dependency-free site. The public website shows these pages:
 - **Start guide:** from the download to the lab opening, one screen at a time, for Mac and for Windows.
 - **Demo:** a click-through of the lab's setup, chat and comparison, replaying recordings from a real Mac. Nothing is installed.
 - **Catalog:** every setup, model and app with its exact commands, costs and undo.
-- **Learn:** four hands-on tools (will it fit, feel the speed, follow one question, read an approval card) and a glossary.
+- **Learn:** five hands-on tools (will it fit, feel the speed, follow one question, read an approval card, cloud or local?), a glossary, and a plain-language explanation of how the Lab Helper agent works, the research behind the project and its Responsible AI rules.
+- **Home:** besides the memory buttons, "Paste your laptop's specs" reads the output of `system_profiler SPHardwareDataType` (Mac) or `systeminfo` (Windows), in English or Chinese, and presses the right button. The text is read in the browser, never sent or saved, and cleared once read.
+- **Results:** below the shared measurements, a speed-vs-peak-memory chart and a "time to a full answer" chart (time to the first word plus 128 tokens at the measured speed). Both use only shared measurements; nothing is invented to fill the chart.
 - **Results:** what real laptops measured, from shared anonymous files, plus local JSON imports with median and range charts.
 
 When the Lab Helper serves the same files from a laptop, the menu becomes **Set up, Catalog, Use it, Measure, My lab, Learn**, and the setup steps, the assistant, the chat and the measurements work.

@@ -1,4 +1,4 @@
-/* How it works: four small tools to learn by trying, in the order a student meets each idea.
+/* How it works: five small tools to learn by trying, in the order a student meets each idea.
    Each opens with a guess, then shows the answer. Nothing is scored or saved.
    The fit rule is the site's own (guide.js), the card comes from the lab's registry, and the replies
    and speeds were recorded from a real run (both in preview-data.js). */
@@ -46,7 +46,45 @@
     { id: 'command', label: 'The command', text: 'The real command behind the button. Experienced users type it; beginners can read it and learn what a download really is. The lab only ever shows commands from its own reviewed list.' },
     { id: 'buttons', label: 'Your choice', text: 'Nothing happens until you press Approve and run. You can also type the command yourself, and the lab then checks your work.' },
   ];
-  const api = { tokenPieces, secondsFor, fitView, speedChoices, STOPS, CARD_PARTS };
+  // Cloud or local: the comparison rows, and the needs a student can switch on to get a suggestion.
+  const CLOUD_ROWS = [
+    { aspect: 'Answer quality', cloud: 'Strongest reasoning and writing. Frontier models handle hard, multi-step work best.', local: 'Fine for simpler tasks. Laptop-sized models (about 0.5B to 7B parameters) make more mistakes on hard problems.', edge: 'cloud' },
+    { aspect: 'Privacy', cloud: 'Your words travel to the provider and are handled under its policies.', local: 'Your words never leave the laptop, which suits private or confidential material.', edge: 'local' },
+    { aspect: 'Internet', cloud: 'Needed for every question.', local: 'Works offline once the model is downloaded.', edge: 'local' },
+    { aspect: 'Cost', cloud: 'A subscription, or a price per use that grows with how much you send.', local: 'Free per question. You pay with your own laptop\'s memory, battery and time.', edge: 'local' },
+    { aspect: 'Speed', cloud: 'Fast and steady on big servers, if your connection is good.', local: 'Depends on your laptop. Measure it on the Measure page.', edge: '' },
+    { aspect: 'Extras', cloud: 'Web search, long documents, images and files out of the box.', local: 'Mostly text in, text out, unless you build more yourself.', edge: 'cloud' },
+    { aspect: 'Setup', cloud: 'None. Open the website and type.', local: 'A one-time setup: an engine such as Ollama, a model, and enough free memory.', edge: 'cloud' },
+    { aspect: 'Control', cloud: 'The provider can change or retire the model.', local: 'You choose the exact model and version, so results repeat.', edge: 'local' },
+  ];
+  const CLOUD_NEEDS = [
+    { id: 'private', text: 'The material is private or confidential', sub: 'Client notes, health or money details, unreleased work', weight: 2.5, why: 'Private material is safest when it never leaves your laptop.' },
+    { id: 'offline', text: 'It has to work without internet', sub: 'A flight, field work, a locked-down network', weight: 3, why: 'Without internet, only a local model can answer.' },
+    { id: 'repeat', text: 'Lots of small, repeated jobs', sub: 'Tagging, short summaries, pulling out fields', weight: 1.5, why: 'Many small jobs cost nothing extra on your own laptop.' },
+    { id: 'hard', text: 'It needs strong reasoning or writing', sub: 'Analysis, tricky code, a long report', weight: -2.5, why: 'Hard work gets better answers from a large cloud model.' },
+    { id: 'current', text: 'It needs today\'s facts', sub: 'News, prices, recent events', weight: -2, why: 'A local model only knows its training data and can\'t search the web.' },
+    { id: 'files', text: 'It involves long documents or images', sub: 'PDFs, spreadsheets, screenshots', weight: -1.5, why: 'Cloud assistants handle long files and images out of the box.' },
+  ];
+  // The suggestion for a set of switched-on needs. Pure, so the tests can check every combination.
+  function cloudVerdict(ids) {
+    const on = CLOUD_NEEDS.filter(n => ids.includes(n.id));
+    const score = on.reduce((s, n) => s + n.weight, 0);
+    const local = on.some(n => n.weight > 0), cloud = on.some(n => n.weight < 0);
+    let key = 'none';
+    if (!on.length) key = 'none';
+    else if (ids.includes('offline') && cloud) key = 'local-limited';
+    else if (local && cloud && Math.abs(score) < 2) key = 'both';
+    else key = score > 0 ? 'local' : 'cloud';
+    const text = {
+      none: ['Tell us about your task', 'Switch on what applies, and the suggestion updates.'],
+      local: ['A local model', 'Your own laptop fits this task. Check the Catalog for a model your memory can hold.'],
+      cloud: ['A cloud assistant', 'A large cloud model such as Claude or ChatGPT will give better answers here, as long as the material isn\'t private.'],
+      both: ['Use both', 'Split the work: do the private or repetitive part locally, then send only the hard, non-private part to a cloud model.'],
+      'local-limited': ['Local, with limits', 'Without internet only a local model can help. Expect simpler answers on the hard parts, and finish those when you\'re back online.'],
+    }[key];
+    return { key, title: text[0], text: text[1], score, reasons: on.map(n => ({ id: n.id, local: n.weight > 0, why: n.why })) };
+  }
+  const api = { tokenPieces, secondsFor, fitView, speedChoices, cloudVerdict, STOPS, CARD_PARTS, CLOUD_ROWS, CLOUD_NEEDS };
   root.LocalLabLearn = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !document.getElementById('how-body')) return;
@@ -60,7 +98,7 @@
   const reply = S.chats[0], pieces = tokenPieces(reply.text, reply.tokens), speeds = speedChoices(S);
   const big = sorted[sorted.length - 1];
   const pull = demo.cards[mac ? 'mac' : 'windows'].find(c => c.id === 'pull_model');
-  const state = { guess: {}, memory: 8, model: sorted.findIndex(m => m.ollama_tag === demo.model), rate: null, shown: 0, elapsed: 0, timer: 0, stop: 0, part: 'risk' };
+  const state = { guess: {}, memory: 8, model: sorted.findIndex(m => m.ollama_tag === demo.model), rate: null, shown: 0, elapsed: 0, timer: 0, stop: 0, part: 'risk', needs: [] };
 
   const GUESSES = {
     fit: { q: `Guess first: ${big.ollama_tag} is a ${big.size_gb} GB download. Will it run on a laptop with 8 GB of memory?`, options: ['Yes', 'Only if I close other apps', 'No'], right: 2,
@@ -71,6 +109,8 @@
       why: 'None. Every stop is on your own laptop, so your question never leaves it. You only need the internet to download things.' },
     card: { q: 'Guess first: a card offers to download a model, and you close the page without pressing Approve. What happens?', options: ['The download starts anyway', 'Nothing', 'It asks again later'], right: 1,
       why: 'Nothing. The lab only acts when you approve a card. Click each part of the card below to see what it tells you.' },
+    cloud: { q: 'Guess first: you need to summarize a client\'s confidential notes on a flight with no Wi-Fi. What can do it?', options: ['A cloud assistant such as ChatGPT', 'A local model on your laptop', 'Either one'], right: 1,
+      why: 'A local model. With no internet a cloud assistant can\'t answer at all, and confidential notes are safer if they never leave your laptop. For a hard question that isn\'t private, with Wi-Fi, a cloud model usually answers better.' },
   };
 
   function guessHtml(id) {
@@ -129,11 +169,27 @@
           <p class="small muted">This is the real card for ${esc(demo.model)}, exactly as the lab shows it. Here it's only for reading.</p></div></div>`;
   }
 
+  function cloudHtml() {
+    const v = cloudVerdict(state.needs);
+    const edge = e => e ? `<span class="badge ${e === 'local' ? 'ok' : 'ask'}">${e === 'local' ? 'Local wins' : 'Cloud wins'}</span>` : '';
+    return `${guessHtml('cloud')}
+      <div class="cloud-wrap"><table class="cloud-table"><caption class="sr-only">Cloud assistant compared with a local model</caption>
+        <thead><tr><th scope="col">What matters</th><th scope="col">Cloud assistant<span class="small muted">Claude, ChatGPT, Gemini</span></th><th scope="col">Local model<span class="small muted">Llama, Gemma, Phi, Mistral, Qwen</span></th></tr></thead>
+        <tbody>${CLOUD_ROWS.map(r => `<tr><th scope="row">${esc(r.aspect)}</th><td>${esc(r.cloud)}${r.edge === 'cloud' ? ' ' + edge('cloud') : ''}</td><td>${esc(r.local)}${r.edge === 'local' ? ' ' + edge('local') : ''}</td></tr>`).join('')}</tbody></table></div>
+      <h3 class="cloud-h">Which should you use for your task?</h3>
+      <div class="cloud-pick"><div class="cloud-needs" role="group" aria-label="What your task needs">${CLOUD_NEEDS.map(n => `<button class="cloud-need ${state.needs.includes(n.id) ? 'on' : ''}" data-cloud-need="${n.id}" aria-pressed="${state.needs.includes(n.id)}"><span><strong>${esc(n.text)}</strong><span class="small muted">${esc(n.sub)}</span></span><i aria-hidden="true"></i></button>`).join('')}</div>
+        <div class="card cloud-verdict ${v.key}" aria-live="polite"><p class="small muted">Suggestion</p><h3>${esc(v.title)}</h3><p>${esc(v.text)}</p>
+          <div class="cloud-scale" role="img" aria-label="Leaning ${v.score > 0 ? 'local' : v.score < 0 ? 'cloud' : 'neither way'}"><i data-cloud-x="${Math.max(4, Math.min(96, 50 + v.score * 9))}"></i></div><div class="cloud-scale-key small muted"><span>Cloud</span><span>Both</span><span>Local</span></div>
+          ${v.reasons.length ? `<ul class="cloud-reasons">${v.reasons.map(r => `<li class="${r.local ? 'local' : 'cloud'}">${esc(r.why)}</li>`).join('')}</ul>` : ''}</div></div>
+      <p class="small muted">Many people use both: a local model for the private or repetitive part, a cloud model for the hard, non-private part.</p>`;
+  }
+
   const TOOLS = [
     ['fit', 'Will it fit?', 'Memory decides which models your laptop can run.', fitHtml],
     ['speed', 'Feel the speed', 'What "tokens per second" really feels like.', speedHtml],
     ['path', 'Follow one question', 'Where your words go, and what each piece does.', pathHtml],
     ['card', 'Read an approval card', 'What you\'ll be looking at before every step.', cardHtml],
+    ['cloud', 'Cloud or local?', 'When a model on your laptop is the right tool, and when a cloud assistant is.', cloudHtml],
   ];
 
   function draw(id) {
@@ -143,6 +199,7 @@
       const fill = body.querySelector('[data-how-share]');
       fill.style.width = (fill.dataset.howShare * 100).toFixed(1) + '%';
     }
+    if (id === 'cloud') { const dot = body.querySelector('[data-cloud-x]'); dot.style.left = dot.dataset.cloudX + '%'; }
   }
 
   body.innerHTML = TOOLS.map(([id, title, lede], i) => `<section class="how-tool" aria-labelledby="how-${id}-title">
@@ -171,6 +228,7 @@
     if (d.howGuess) { const [id, i] = d.howGuess.split(':'); state.guess[id] = +i; draw(id); }
     else if (d.howRate) playAt(+d.howRate);
     else if (d.howStop) { state.stop = Math.max(0, Math.min(STOPS.length - 1, +d.howStop)); draw('path'); const now = body.querySelector('.how-stop.on'); if (now && t.classList.contains('how-stop')) now.focus(); }
+    else if (d.cloudNeed) { const i = state.needs.indexOf(d.cloudNeed); if (i < 0) state.needs.push(d.cloudNeed); else state.needs.splice(i, 1); draw('cloud'); const now = body.querySelector(`[data-cloud-need="${d.cloudNeed}"]`); if (now) now.focus(); }
     else if (d.howPart) { state.part = d.howPart; draw('card'); const now = body.querySelector(`[data-how-part="${d.howPart}"]`); if (now) now.focus(); }
   });
   body.addEventListener('input', e => {
