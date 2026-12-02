@@ -294,7 +294,10 @@ class ChatClient:
         try:
             with self._request(self.base_url + "/models", timeout=5) as resp:
                 body = json.loads(resp.read(1024 * 1024))
-            return [m["id"] for m in body.get("data", []) if isinstance(m, dict) and isinstance(m.get("id"), str)]
+            ids = [m["id"] for m in body.get("data", []) if isinstance(m, dict) and isinstance(m.get("id"), str)]
+            # Ollama lists a model pulled without a size tag as "name:latest" (phi3.5 becomes phi3.5:latest), but the
+            # lab's catalog and every command use the bare name, which Ollama accepts. Report the name the lab uses.
+            return [i[: -len(":latest")] if i.endswith(":latest") else i for i in ids]
         except (ValueError, UnicodeError, TypeError, AttributeError) as e:
             raise LLMError("The local runtime returned an invalid model list.") from e
         except (OSError, TimeoutError, HTTPException) as e:

@@ -189,7 +189,7 @@ class Toolbox:
                 name, size = row.get("name") or row.get("model"), row.get("size")
                 if not isinstance(name, str) or len(name) > 180 or type(size) is not int or not 0 <= size <= 10**15:
                     return [], False
-                cleaned.append({"name": name, "size": size, "digest": row.get("digest"),
+                cleaned.append({"name": name[:-7] if name.endswith(":latest") else name, "size": size, "digest": row.get("digest"),
                                 "details": row.get("details") if isinstance(row.get("details"), dict) else {}})
             return cleaned, True
         except (LLMError, ValueError, AttributeError, TypeError):

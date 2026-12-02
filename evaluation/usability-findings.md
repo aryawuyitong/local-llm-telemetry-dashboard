@@ -72,3 +72,5 @@ U3 is the target user named in our scope: a student curious about local LLMs who
 | F12 | The Catalog lists all nine models from five families before the ready-made setups. |
 | F13 (copy) | The download says what is in the ZIP, that nothing installs when it downloads, and why it starts from Terminal or PowerShell. |
 | F15 | Home shows a card per measured model: speed, peak memory in GiB and as a share of the laptop's RAM, CPU, and GPU marked "not measured", with unmeasured models listed. CPU was added to `measured-data.js` by `scripts/sync_portal_data.py`. |
+| F12, F15 (data) | U3 measured `gemma2:2b`, `phi3.5` and `mistral:7b` on an Apple M4, 16 GB, so all five families now have a measured session in `evaluation/measurements/`. |
+| New bug | Measuring `phi3.5` exposed that Ollama lists it as `phi3.5:latest`, so the lab never saw it as installed. The model list and inventory now use the catalog's bare name. Tests in `agent/tests/test_tools.py`. |

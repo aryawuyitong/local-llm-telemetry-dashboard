@@ -245,3 +245,35 @@ class ToolTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OllamaLatestTag(unittest.TestCase):
+    """phi3.5 is the catalog's one model without a size tag. Ollama lists it as phi3.5:latest, so the lab never saw it."""
+
+    def test_latest_is_reported_by_the_name_the_lab_uses(self):
+        import io, json as _json
+        from telemetry_agent.llm import ChatClient
+        body = _json.dumps({"data": [{"id": "phi3.5:latest"}, {"id": "qwen2.5:1.5b"}, {"id": "mistral:7b"}]}).encode()
+
+        class Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        client = ChatClient("http://127.0.0.1:9/v1", "qwen2.5:1.5b")
+        with mock.patch.object(ChatClient, "_request", return_value=Resp(body)):
+            self.assertEqual(client.list_models(), ["phi3.5", "qwen2.5:1.5b", "mistral:7b"])
+
+
+class OllamaLatestInventory(unittest.TestCase):
+    def test_inventory_uses_the_bare_name_too(self):
+        from telemetry_agent.llm import ChatClient
+        tags = {"models": [{"name": "phi3.5:latest", "size": 2_200_000_000, "digest": "a" * 64, "details": {}}]}
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = Path(tmp.name)
+        t = tools_mod.Toolbox(Settings(models_dir=p / "models", results_dir=p / "results",
+                                       runtime_models_dir=p / "runtime-models", base_url="http://127.0.0.1:9/v1"))
+        with mock.patch.object(ChatClient, "native_get", return_value=tags):
+            rows, known = t._inventory()
+        self.assertTrue(known)
+        self.assertEqual(rows[0]["name"], "phi3.5")
