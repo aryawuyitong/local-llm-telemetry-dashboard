@@ -1,0 +1,421 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "local-llm-lab/1",
+  "data_kind": "measured",
+  "session_id": "3e40984d379d41308efa20f5d1c95432",
+  "created_at": "2026-12-02T21:30:05.072Z",
+  "device": {
+    "alias": "device-3e40984d",
+    "os": "Windows",
+    "os_version": "11",
+    "cpu_model": "Intel(R) Core(TM) Ultra 9 275HX",
+    "logical_cores": 24,
+    "total_ram_gib": 31.4,
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU (8 GB)",
+    "arch": "x64"
+  },
+  "runtime": {
+    "name": "ollama",
+    "version": "0.40.17"
+  },
+  "model": {
+    "name": "qwen2.5:1.5b",
+    "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+    "quantization": "Q4_K_M",
+    "acceleration": "gpu-assisted"
+  },
+  "config": {
+    "temperature": 0,
+    "max_output_tokens": 128,
+    "repeats": 3,
+    "context_tokens": 2048
+  },
+  "warmup_round_trip_s": 0.5811,
+  "predictions": {
+    "tps": 20,
+    "ram_gib": 2
+  },
+  "runs": [
+    {
+      "run_id": "342be35928ac47978235f19c8832e4e7",
+      "prompt_id": "short",
+      "repeat_index": 1,
+      "timestamp": "2026-12-02T21:28:49.520Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 198.322,
+        "decode_tps": 7.635,
+        "cpu_percent_normalized": 4.025,
+        "peak_rss_mib": 672.668
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 19,
+        "decode_duration_s": 2.488565,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "1d297637156cd0f7ed31256b7df3c07208e18fa6c518cf32184a1d412768de86"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "62afc32094fe4d40bccb3006b612f869",
+      "prompt_id": "short",
+      "repeat_index": 2,
+      "timestamp": "2026-12-02T21:28:52.062Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 227.578,
+        "decode_tps": 8.441,
+        "cpu_percent_normalized": 4.008,
+        "peak_rss_mib": 674.68
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 19,
+        "decode_duration_s": 2.251001,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "ffbfa407faaca20a0692b5836b75de25f3094f97f191fc8fc32777b6598c2e70"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "1ccf8a24f21848f68bcaf9d828a70277",
+      "prompt_id": "short",
+      "repeat_index": 3,
+      "timestamp": "2026-12-02T21:28:54.436Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 222.763,
+        "decode_tps": 9.209,
+        "cpu_percent_normalized": 3.762,
+        "peak_rss_mib": 676.789
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 19,
+        "decode_duration_s": 2.063266999,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "56d9a9a72f9671c6bf6b7dcd397f705709b03c6cb1f49120303b194fbde3a6fe"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "1fff8f75497649f5877899dfb9c04f49",
+      "prompt_id": "medium",
+      "repeat_index": 1,
+      "timestamp": "2026-12-02T21:29:03.123Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 187.297,
+        "decode_tps": 9.12,
+        "cpu_percent_normalized": 4.119,
+        "peak_rss_mib": 678.953
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 77,
+        "decode_duration_s": 8.442945,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "b6d07a5c58e1da9f6ac7876325c43bf8cd8668ead23386a351572968442f6a9f"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "5253f27afdbb4f8fb6be3cea3a1fd4ab",
+      "prompt_id": "medium",
+      "repeat_index": 2,
+      "timestamp": "2026-12-02T21:29:10.953Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 188.347,
+        "decode_tps": 9.103,
+        "cpu_percent_normalized": 4.128,
+        "peak_rss_mib": 682.789
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 69,
+        "decode_duration_s": 7.579599,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "e2314f92d22263529e55cb692aac00a3665f808c2e20ce1ed747fdea8c5972cb"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "8d13a39b5ffa491f9d722121f47f95b0",
+      "prompt_id": "medium",
+      "repeat_index": 3,
+      "timestamp": "2026-12-02T21:29:20.088Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 203.02,
+        "decode_tps": 7.356,
+        "cpu_percent_normalized": 3.994,
+        "peak_rss_mib": 684.551
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 65,
+        "decode_duration_s": 8.836183,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "f12a758877a1bf4022c135b6b23ded0e2421315c3e5f7a291f665c85de13cd4e"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "ecfbd7eda2184c4897bed8ae3587fe70",
+      "prompt_id": "long",
+      "repeat_index": 1,
+      "timestamp": "2026-12-02T21:29:31.895Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 372.343,
+        "decode_tps": 7.036,
+        "cpu_percent_normalized": 4.003,
+        "peak_rss_mib": 688.445
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 80,
+        "decode_duration_s": 11.370444,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "e08ab5fede562d0ec9fdbff19e1eda3ce432d2327ac0218d3f935ee58a4187c9"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "6371ef5a9e924da0a534a98f0f0218c0",
+      "prompt_id": "long",
+      "repeat_index": 2,
+      "timestamp": "2026-12-02T21:29:49.027Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 364.966,
+        "decode_tps": 6.885,
+        "cpu_percent_normalized": 4.032,
+        "peak_rss_mib": 694.027
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 115,
+        "decode_duration_s": 16.703466,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "a8117a39642b6c9b390f0f09605efc26c183dd2620aa30c2cfda3090eb3d0bbe"
+      },
+      "quality_flags": [],
+      "error": null
+    },
+    {
+      "run_id": "dd264107513c46ec99048e6e1cf5cef7",
+      "prompt_id": "long",
+      "repeat_index": 3,
+      "timestamp": "2026-12-02T21:30:05.072Z",
+      "status": "ok",
+      "measurements": {
+        "ttft_ms": 380.961,
+        "decode_tps": 5.899,
+        "cpu_percent_normalized": 4.083,
+        "peak_rss_mib": 702.5
+      },
+      "sources": {
+        "ttft_ms": "client_monotonic_first_nonempty_text",
+        "decode_tps": "ollama.eval_count/eval_duration_ns",
+        "cpu_percent_normalized": "psutil.process_cpu_times/logical_cores",
+        "peak_rss_mib": "psutil.sum_runtime_process_rss",
+        "output_tokens": 92,
+        "decode_duration_s": 15.596873,
+        "sample_interval_s": 0.1,
+        "process_count": 4,
+        "process_attribution": "endpoint_owner_and_children",
+        "cache_policy": "unique_prefix_per_run_cache_not_guaranteed_disabled",
+        "prompt_hash": "27741bce6eeed071d568a0a8738a010d04617c1c413ad6a34e73689e4080736b"
+      },
+      "quality_flags": [],
+      "error": null
+    }
+  ],
+  "summary": {
+    "runs": 9,
+    "valid_runs": 9,
+    "partial_runs": 0,
+    "failed_runs": 0,
+    "median_ttft_ms": 222.763,
+    "ttft_ms_range": [
+      187.297,
+      380.961
+    ],
+    "ttft_ms_valid_count": 9,
+    "median_tps": 7.635,
+    "decode_tps_range": [
+      5.899,
+      9.209
+    ],
+    "decode_tps_valid_count": 9,
+    "median_cpu_percent": 4.025,
+    "cpu_percent_normalized_range": [
+      3.762,
+      4.128
+    ],
+    "cpu_percent_normalized_valid_count": 9,
+    "peak_ram_mb": 702.5,
+    "peak_rss_mib_range": [
+      672.668,
+      702.5
+    ],
+    "peak_rss_mib_valid_count": 9,
+    "per_prompt": {
+      "short": {
+        "runs": 3,
+        "valid_runs": 3,
+        "partial_runs": 0,
+        "failed_runs": 0,
+        "median_ttft_ms": 222.763,
+        "ttft_ms_range": [
+          198.322,
+          227.578
+        ],
+        "ttft_ms_valid_count": 3,
+        "median_tps": 8.441,
+        "decode_tps_range": [
+          7.635,
+          9.209
+        ],
+        "decode_tps_valid_count": 3,
+        "median_cpu_percent": 4.008,
+        "cpu_percent_normalized_range": [
+          3.762,
+          4.025
+        ],
+        "cpu_percent_normalized_valid_count": 3,
+        "peak_ram_mb": 676.789,
+        "peak_rss_mib_range": [
+          672.668,
+          676.789
+        ],
+        "peak_rss_mib_valid_count": 3
+      },
+      "medium": {
+        "runs": 3,
+        "valid_runs": 3,
+        "partial_runs": 0,
+        "failed_runs": 0,
+        "median_ttft_ms": 188.347,
+        "ttft_ms_range": [
+          187.297,
+          203.02
+        ],
+        "ttft_ms_valid_count": 3,
+        "median_tps": 9.103,
+        "decode_tps_range": [
+          7.356,
+          9.12
+        ],
+        "decode_tps_valid_count": 3,
+        "median_cpu_percent": 4.119,
+        "cpu_percent_normalized_range": [
+          3.994,
+          4.128
+        ],
+        "cpu_percent_normalized_valid_count": 3,
+        "peak_ram_mb": 684.551,
+        "peak_rss_mib_range": [
+          678.953,
+          684.551
+        ],
+        "peak_rss_mib_valid_count": 3
+      },
+      "long": {
+        "runs": 3,
+        "valid_runs": 3,
+        "partial_runs": 0,
+        "failed_runs": 0,
+        "median_ttft_ms": 372.343,
+        "ttft_ms_range": [
+          364.966,
+          380.961
+        ],
+        "ttft_ms_valid_count": 3,
+        "median_tps": 6.885,
+        "decode_tps_range": [
+          5.899,
+          7.036
+        ],
+        "decode_tps_valid_count": 3,
+        "median_cpu_percent": 4.032,
+        "cpu_percent_normalized_range": [
+          4.003,
+          4.083
+        ],
+        "cpu_percent_normalized_valid_count": 3,
+        "peak_ram_mb": 702.5,
+        "peak_rss_mib_range": [
+          688.445,
+          702.5
+        ],
+        "peak_rss_mib_valid_count": 3
+      }
+    },
+    "method": "Per-prompt median and range of non-error available values; peak_ram_mb is sampled peak RSS in MiB. Decode TPS uses runtime token count / runtime decode seconds; TTFT is client-observed first-text latency. Null means unavailable, never zero.",
+    "model": "qwen2.5:1.5b",
+    "runtime": "ollama",
+    "machine_label": "device-3e40984d",
+    "warmup_round_trip_s": 0.5811,
+    "note": "The processor number leaves out the graphics chip. Memory can count shared pieces twice. Other open apps and caching also affect results.",
+    "quality_flags": []
+  }
+}
