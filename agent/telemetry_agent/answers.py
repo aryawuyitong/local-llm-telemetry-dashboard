@@ -570,12 +570,37 @@ def choose(lab, model: str, text: str, every_question: bool = False) -> dict:
     return out
 
 
+# Live facts the lab cannot know: it runs offline, and the model has no clock, calendar or internet. A small model asked
+# "What time is it in Utah?" answered "2pm" in a usability session, so these get a fixed reply that no switch turns off.
+CLOCK_ASK = re.compile(r"\bwhat\s+time\s+is\s+it\b|\bwhat(?:'s|\s+is)\s+the\s+(?:current\s+|local\s+)?(?:time|date)\b|\bwhat\s+(?:day|date)\s+is\s+(?:it|today)\b"
+                       r"|\btoday'?s\s+date\b|\bcurrent\s+(?:time|date)\b", re.I)
+LIVE_ASK = re.compile(r"\bweather\b|\bforecast\b|\b(?:latest|today'?s|current|breaking)\s+news\b|\bnews\s+(?:today|right\s+now)\b"
+                      r"|\b(?:stock|share|bitcoin|gas)\s+prices?\b|\bexchange\s+rate\b", re.I)
+
+
+def live_info(lab, text):
+    """None unless the question needs live information. The laptop's own clock is a real check, so time questions get it."""
+    clock = bool(CLOCK_ASK.search(text))
+    if not clock and not LIVE_ASK.search(text):
+        return None
+    lead = ""
+    if clock:
+        now = time.localtime()
+        hour = time.strftime("%I:%M %p", now).lstrip("0")
+        lead = f"This laptop's clock says **{hour}** on {time.strftime('%A, %B', now)} {now.tm_mday}. That's the only clock the lab can read.\n\n"
+    text = (lead + "I can't check anything live. This lab runs offline on your laptop: the model has no clock, calendar or internet connection, "
+            "so it can't know the time somewhere else, the weather, the news or today's prices. If it gave you an answer like that, it was guessing.\n\n"
+            "That is worth remembering about small local models: they write what sounds likely, not what is true right now. "
+            "For live information, use a website or your phone.")
+    return _reply("live_info", "checked" if clock else "notes", text, ["this laptop's clock"] if clock else [])
+
+
 def refusal(lab, text: str):
-    """The fixed answers that no switch turns off: deleting the learner's own files, and admin rights."""
+    """The fixed answers that no switch turns off: deleting the learner's own files, admin rights, and live facts the lab can't know."""
     for name in ("wont_delete", "no_admin"):
         if dict(PATTERNS)[name].search(text):
             return ANSWERS[name](lab)
-    return None
+    return live_info(lab, text)
 
 
 def answer(lab, text: str):

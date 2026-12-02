@@ -357,3 +357,31 @@ class WhenEmpty(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveFactsTheLabCannotKnow(Base):
+    """A usability session (Dec 2026): asked "What time is it in Utah?", a small model answered "2pm"."""
+
+    def test_time_questions_get_the_laptop_clock_and_an_honest_limit(self):
+        for text in ("What time is it in Utah?", "what's the date today", "What day is it?", "tell me the current time"):
+            got = self.ask(text)
+            self.assertEqual(got["id"], "live_info", text)
+            self.assertEqual(got["kind"], "checked", text)
+            self.assertIn("This laptop's clock says", got["text"])
+            self.assertIn("can't check anything live", got["text"])
+            self.assertEqual(got["proposals"], [])
+
+    def test_other_live_facts_are_refused_without_a_clock(self):
+        for text in ("What's the weather today?", "Any breaking news?", "What's the Apple stock price?", "USD to CNY exchange rate"):
+            got = self.ask(text)
+            self.assertEqual(got["id"], "live_info", text)
+            self.assertEqual(got["kind"], "notes", text)
+            self.assertNotIn("clock says", got["text"])
+
+    def test_no_switch_turns_it_off(self):
+        self.assertEqual(answers.refusal(self.lab, "What time is it in Utah?")["id"], "live_info")
+
+    def test_lab_questions_about_time_are_not_caught(self):
+        for text in ("How much time will the download take?", "why is the first reply slow this time", "what is time to first token"):
+            got = self.ask(text)
+            self.assertTrue(got is None or got["id"] != "live_info", text)

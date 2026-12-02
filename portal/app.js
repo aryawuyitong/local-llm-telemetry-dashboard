@@ -41,7 +41,7 @@
     const parts = PARTS[view] || [view];
     document.querySelectorAll('.view').forEach(node => { node.hidden = !parts.includes(node.id.slice(5)); });
     document.querySelectorAll('[data-view]').forEach(node => { if (node.dataset.view === view) node.setAttribute('aria-current', 'page'); else node.removeAttribute('aria-current'); });
-    document.title = ['Local AI Lab', view === 'deploy' ? (lab ? 'Set up' : 'Home') : TITLES[view]].join(' · ');
+    document.title = [lab ? '● Lab running on this laptop' : 'Local AI Lab (website)', view === 'deploy' ? (lab ? 'Set up' : 'Home') : TITLES[view]].join(' · ');
   }
   window.addEventListener('hashchange', () => { route(); $('main').focus({ preventScroll: true }); window.scrollTo(0, 0); });
 

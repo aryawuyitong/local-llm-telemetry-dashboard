@@ -326,7 +326,7 @@ html.assistant-open .assistant-toggle { display: none; }
 
 /* Which version is this? One line under the header, on every page. */
 .mode-strip { margin: 0; padding: 7px max(24px, calc((100vw - 1240px) / 2)); font-size: 13.5px; background: #ebe5c7; color: #5c4a0c; }
-.mode-strip.in-lab { background: #e5eee4; color: #2f6b55; }
+.mode-strip.in-lab { background: #2f6b55; color: #ffffff; font-size: 15px; padding-block: 11px; }
 .mode-strip a { color: inherit; }
 html[data-mode=lab] .results-intro { display: none; }
 
@@ -385,7 +385,7 @@ html[data-mode=lab] .results-intro { display: none; }
 .start .mock-caret { display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; background: #dfe7e2; }
 .start .mock-nav { display: flex; flex-wrap: wrap; gap: 12px; padding: 9px 12px; color: var(--muted); border-top: 1px solid var(--border); }
 .start .mock-nav b { color: var(--text); border-bottom: 2px solid var(--accent); }
-.start .mock-strip { padding: 6px 12px; background: #e5eee4; color: #2f6b55; font-weight: 600; }
+.start .mock-strip { padding: 6px 12px; background: #2f6b55; color: #ffffff; font-weight: 600; }
 .start .mock-page { padding: 18px 12px 22px; font-family: var(--display, serif); font-size: 24px; }
 .start .mock-page em { color: var(--accent); }
 .start .mock-dialog { max-width: 290px; margin: 10px 0; padding: 16px; text-align: left; }
@@ -398,7 +398,8 @@ html[data-mode=lab] .results-intro { display: none; }
 /* Start guide, step 3: the file being dragged from Finder into Terminal. */
 .start .start-todo { margin: 10px 0 14px; padding-left: 22px; }
 .start .start-todo li { margin: 6px 0; padding-left: 4px; font-weight: 600; }
-.start .start-shortcut { margin: 6px 0 10px; }
+.start .start-shortcut { margin: 6px 0 10px; background: var(--mint); border-radius: 10px; padding: 14px 16px; }
+.start .start-shortcut p { margin: 0 0 8px; }
 .start .start-shortcut summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .start .mock-drag { position: relative; display: grid; gap: 14px; }
 .start .mock-drag .mock-row { padding-top: 5px; padding-bottom: 5px; }

@@ -81,7 +81,8 @@
     // Only if the visitor is still where they pressed it: clicking somewhere else in the meantime wins.
     download.addEventListener('click', () => { const from = location.hash; setTimeout(() => { if (location.hash === from) location.hash = 'start'; }, 700); });
     acts.append(download, el('span', 'No Python? The launcher offers to add a private copy (about 25 MB).', 'lab-quiet'));
-    box.append(el('p', fit.verdict === 'yes' ? 'Yes.' : 'Yes, if you close some apps.', 'lab-verdict ' + fit.verdict), sub, cells, acts);
+    const what = el('p', 'What you get: one ZIP of plain-text files, about 5 MB. No model and no Ollama yet, and nothing is installed when it downloads. You start it once from Terminal (Mac) or PowerShell (Windows), because the lab isn\'t a signed app yet. The start guide shows every click, and no step needs a password.', 'lab-hint');
+    box.append(el('p', fit.verdict === 'yes' ? 'Yes.' : 'Yes, if you close some apps.', 'lab-verdict ' + fit.verdict), sub, cells, acts, what);
   }
   // When the helper serves this site, verdicts come from this laptop rather than a memory button.
   let labFit = null, labRuns = [];

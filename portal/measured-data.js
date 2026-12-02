@@ -16,6 +16,7 @@ globalThis.LocalLabMeasured = {
      "tps_high": 37.7,
      "ttft_ms": 129,
      "peak_mib": 1555,
+     "cpu_pct": 11.6,
      "last": "2026-11-29"
     },
     {
@@ -27,6 +28,7 @@ globalThis.LocalLabMeasured = {
      "tps_high": 22.0,
      "ttft_ms": 453,
      "peak_mib": 2462,
+     "cpu_pct": 7.6,
      "last": "2026-11-29"
     },
     {
@@ -38,6 +40,7 @@ globalThis.LocalLabMeasured = {
      "tps_high": 86.7,
      "ttft_ms": 58,
      "peak_mib": 569,
+     "cpu_pct": 19.0,
      "last": "2026-11-29"
     },
     {
@@ -49,6 +52,7 @@ globalThis.LocalLabMeasured = {
      "tps_high": 43.5,
      "ttft_ms": 272,
      "peak_mib": 1215,
+     "cpu_pct": 10.9,
      "last": "2026-11-29"
     }
    ]
@@ -67,6 +71,7 @@ globalThis.LocalLabMeasured = {
      "tps_high": 108.2,
      "ttft_ms": 35,
      "peak_mib": 859,
+     "cpu_pct": 14.7,
      "last": "2026-11-06"
     },
     {
@@ -78,6 +83,7 @@ globalThis.LocalLabMeasured = {
      "tps_high": 47.0,
      "ttft_ms": 68,
      "peak_mib": 1556,
+     "cpu_pct": 15.3,
      "last": "2026-11-06"
     }
    ]

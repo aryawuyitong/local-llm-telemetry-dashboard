@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Local AI Lab</title>
   <meta property="og:title" content="Local AI Lab: run AI on your laptop">
-  <meta property="og:description" content="See every step, approve each one, and find out what your own laptop can handle. Your questions stay on your computer.">
+  <meta property="og:description" content="A guided lab for beginners: run a small AI model on your own laptop, approve every step, and see what it costs your hardware. What you ask the model stays on your laptop.">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f6b55'/%3E%3Cpath d='M10 22 22 10M13 10h9v9' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
   <script src="lab.js"></script>
@@ -22,6 +22,7 @@
   <script src="specs.js" defer></script>
   <script src="catalog-data.js" defer></script>
   <script src="catalog.js" defer></script>
+  <script src="expect.js" defer></script>
   <script src="start.js" defer></script>
   <script src="preview-data.js" defer></script>
   <script src="preview.js" defer></script>
@@ -47,8 +48,8 @@
     <span class="local-pill public-only"><i aria-hidden="true"></i> Local-first by design</span>
   <div id="prog" aria-hidden="true"></div></header>
   <div id="glow" aria-hidden="true"></div>
-  <p class="mode-strip public-only"><strong>Website version.</strong> Nothing here can touch your laptop. To run a model for real, <a href="#deploy">get the lab</a>.</p>
-  <p class="mode-strip in-lab lab-only"><strong>Lab version, running on this laptop.</strong> You see every step first, and each one waits for your approval.</p>
+  <p class="mode-strip public-only"><strong>You're on the public website.</strong> The lab is not running here, and nothing on this page can touch your laptop. To run a model for real, <a href="#deploy">get the lab</a>.</p>
+  <p class="mode-strip in-lab lab-only"><strong><span aria-hidden="true">✓</span> The lab is running on this laptop.</strong> This is your private copy of the site (its address starts with 127.0.0.1). Every step waits for your approval.</p>
 
   <main id="main" tabindex="-1">
     <div id="link-expired" class="notice lab-only" hidden role="alert"><strong>This private link is from an earlier session.</strong> The lab makes a new link every time it starts. Go to the window where the lab is running and open the newest line that starts with <code>http://127.0.0.1</code>. If that window is closed, start the lab again the way the <a href="#start">start guide</a> shows.</div>
@@ -68,12 +69,23 @@
       </div>
       <div class="public-only">
       <div class="lab-hero">
-        <div class="lab-hero-top"><div><h1 id="deploy-title"><span>Run AI on</span> <em>your laptop.</em></h1>
-        <p class="lab-lede">Your questions stay on your computer. You see every step before it happens.</p></div>
+        <div class="lab-hero-top"><div><p class="eyebrow">A GUIDED LAB FOR BEGINNERS</p><h1 id="deploy-title"><span>Run AI on</span> <em>your laptop.</em></h1>
+        <p class="lab-lede">Local AI Lab teaches you to run a small, free AI model on your own laptop, one step at a time, and then measures what it costs your hardware: speed, memory and processor.</p>
+        <ul class="lab-promises">
+          <li><strong>Private.</strong> The questions you ask the model are answered on your laptop and never sent anywhere.</li>
+          <li><strong>In your control.</strong> Every install step shows its exact command and its cost before it runs, and waits for you to approve it.</li>
+          <li><strong>Free.</strong> No account, no payment, no admin password.</li>
+        </ul></div>
         <div class="lab-figure lab-hero-figure" data-figure="laptop" data-play data-label="A line drawing of a laptop opening on its hinge"></div></div>
+        <ol class="lab-path" aria-label="How it works">
+          <li><b>1</b><span><strong>Look around here first</strong>Nothing to install. Try the demo and the lessons, and see what models did on real laptops below.</span></li>
+          <li><b>2</b><span><strong>Download the lab</strong>It opens a private copy of this site on your laptop, with a green bar at the top.</span></li>
+          <li><b>3</b><span><strong>Approve, chat, measure</strong>Install a model one approved step at a time, talk to it offline, then see what it costs your laptop.</span></li>
+        </ol>
         <div class="lab-tool">
           <div class="lab-ask">
             <h2 class="lab-label" id="tool-q">How much memory does your laptop have?</h2>
+            <p class="lab-hint lab-hint-top">This only suggests a model to start with. Nothing downloads here, and once the lab is running it checks your real laptop.</p>
             <div class="lab-pills" role="group" aria-labelledby="tool-q"><button data-mem="4">4 GB</button><button data-mem="8">8 GB</button><button data-mem="16">16 GB</button><button data-mem="24">24 GB</button><button data-mem="32">32 GB+</button></div>
             <p class="lab-hint" id="mem-help"></p>
             <details class="specs-box"><summary>Not sure? Paste your laptop's specs</summary>
@@ -85,6 +97,10 @@
           </div>
           <div class="lab-answer" id="answer" aria-live="polite"><p class="lab-ghost">Pick one to see<br>what you can run.</p></div>
         </div>
+        <section class="lab-expect" aria-labelledby="expect-title"><p class="eyebrow">BEFORE YOU INSTALL ANYTHING</p>
+          <h2 id="expect-title">What each model did to <em>a real laptop.</em></h2>
+          <p class="lab-lede">Measured by our team with the lab's fixed recipe: the same questions, a warm-up, then three repeats. These are other people's laptops, so yours will differ.</p>
+          <div id="expect-body"></div></section>
         <p class="lab-start"><a class="button secondary" href="#preview">Try the one-minute demo first <span aria-hidden="true">→</span></a></p>
         <p class="lab-start">Already downloaded it? <a href="#start">The start guide</a> shows how to open it.</p>
       </div>
@@ -95,7 +111,7 @@
         <p><a class="button primary" href="#start">Open the start guide <span aria-hidden="true">→</span></a></p></div>
 
       <div class="lab-trust">
-        <div><div class="lab-figure lab-trust-figure" data-figure="drawer" data-label="A cabinet of drawers"></div><h3>It adds</h3><p>The lab folder, the model you choose, and Ollama, which you install yourself.</p></div>
+        <div><div class="lab-figure lab-trust-figure" data-figure="drawer" data-label="A cabinet of drawers"></div><h3>It adds</h3><p>The lab folder, the model you choose, and Ollama: the free app that actually runs AI models on a laptop. You install Ollama once, and the lab walks you through it.</p></div>
         <div><div class="lab-figure lab-trust-figure" data-figure="padlock" data-label="A padlock"></div><h3>It never</h3><p>Needs your password, sends your questions anywhere, or turns off security.</p></div>
         <div><div class="lab-figure lab-trust-figure" data-figure="plug" data-label="A plug and its socket"></div><h3>To remove it</h3><p>Click Undo for the model, delete the folder, and remove Ollama like any other app.</p></div>
       </div>
@@ -137,15 +153,15 @@
     <section id="view-catalog" class="view" hidden aria-labelledby="catalog-title">
       <div class="lab-app catalog"><div class="page-intro"><p class="eyebrow">CATALOG</p><h1 id="catalog-title">Everything the lab <em>can set up.</em></h1><p>Read every step, its exact command, what it costs and how to undo it, before you decide to trust it.</p></div>
         <div class="cat-os" role="group" aria-label="Show commands for"><span class="small muted">Show commands for</span><button class="btn small" data-cat-os="mac">Mac</button><button class="btn small" data-cat-os="windows">Windows</button></div>
-        <h2>Ready-made setups</h2><p>Each one is a short list of the lab's usual steps, ending in one check that everything is really in place. Read your course's own setup page first, because these don't replace it.</p>
-        <div id="catalog-recipes"></div>
-        <div id="recipe-plan"></div>
-        <h2>Models</h2><p><span class="public-only">Every model the lab allows, and what each one needs. Pick your laptop's memory to see what fits.</span><span class="lab-only">Checked against this laptop right now. Choose one to see each step before anything downloads.</span></p>
+        <h2>Models</h2><p><span class="public-only">All nine models the lab allows, from five families: Qwen, Llama, Gemma, Phi and Mistral. Pick your laptop's memory to see what fits. A speed appears only where someone has measured it.</span><span class="lab-only">Checked against this laptop right now. Choose one to see each step before anything downloads.</span></p>
       </div>
       <div class="lab-pills lab-models-pills public-only" role="group" aria-label="Laptop memory"><button data-mem="4">4 GB</button><button data-mem="8">8 GB</button><button data-mem="16">16 GB</button><button data-mem="24">24 GB</button><button data-mem="32">32 GB+</button></div>
       <div class="lab-model-grid" id="model-grid"></div>
       <p class="fine-print">Sizes and memory are planning estimates, and descriptions are our notes rather than independent ratings. Only numbers marked as measured come from real runs.</p>
       <div class="lab-app catalog">
+        <h2>Ready-made setups</h2><p>Each one uses a model from above. Each one is a short list of the lab's usual steps, ending in one check that everything is really in place. Read your course's own setup page first, because these don't replace it.</p>
+        <div id="catalog-recipes"></div>
+        <div id="recipe-plan"></div>
         <h2>Apps</h2><p>The same cards and the same rules as a model. Nothing here needs your password.</p>
         <div id="catalog-apps" class="public-only"></div>
         <div id="apps-body" class="lab-only"><p class="muted">Loading…</p></div>

@@ -122,9 +122,11 @@ def render_measured() -> str:
             tps = [s["median_tps"] for s, _ in sessions]
             ttft = [s["median_ttft_ms"] for s, _ in sessions if s.get("median_ttft_ms") is not None]
             peak = [s["peak_ram_mb"] for s, _ in sessions if s.get("peak_ram_mb") is not None]
+            cpu = [s["median_cpu_percent"] for s, _ in sessions if s.get("median_cpu_percent") is not None]
             rows.append({"model": model, "sessions": len(sessions), "runs": sum(s["valid_runs"] for s, _ in sessions),
                          "tps": round(statistics.median(tps), 1), "tps_low": round(min(tps), 1), "tps_high": round(max(tps), 1),
                          "ttft_ms": round(statistics.median(ttft)) if ttft else None, "peak_mib": round(max(peak)) if peak else None,
+                         "cpu_pct": round(statistics.median(cpu), 1) if cpu else None,
                          "last": max(day for _, day in sessions)})
         out.append({**{k: kind[k] for k in ("device", "os", "ram_gb")}, "models": rows})
     data = {"sessions": sum(r["sessions"] for k in out for r in k["models"]), "kinds": sorted(out, key=lambda k: k["device"])}

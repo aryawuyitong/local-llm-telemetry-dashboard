@@ -37,9 +37,9 @@
         ['My folder\'s name ends in a number, like "2"', 'You downloaded it more than once. That\'s fine: the next step works with any folder name, anywhere.'],
         ['I can\'t find Start Lab on Mac in the folder', 'You have an older copy of the lab, from before this file was added. Move that folder to the Trash, then go back to step 1 and download it again. The new folder has Start Lab on Mac next to README.md.']] },
     { id: 'start', title: 'Start it from Terminal', mock: 'drag',
-      say: ['Open Terminal: press Command and Space together, type Terminal, and press Return.'],
+      say: ['Terminal is an app that comes with every Mac. Instead of clicking, you type one instruction and press Return. You only need it once, to start the lab.', 'Open Terminal: press Command and Space together, type Terminal, and press Return. A window with a blinking cursor opens.'],
       todo: ['In Terminal, type bash and then a space. Don\'t press Return yet.', 'Drag Start Lab on Mac from your Finder window into the Terminal window. Its full location appears after bash.', 'Press Return.'],
-      why: 'Why Terminal? Your Mac blocks double-clicking files from developers it doesn\'t know, and this lab isn\'t signed yet. Starting it this way changes no security setting. The file is plain text, so you can open it and read it first.',
+      why: 'What is bash? It is the word that tells Terminal: run the file that comes next. Why not just double-click? Your Mac blocks files from developers it doesn\'t know, and this lab isn\'t signed by Apple yet. Starting it this way changes no security setting and needs no password. The file is plain text, so you can open it in TextEdit and read it first.',
       done: 'I pressed Return',
       other: [['I double-clicked the file and my Mac says "Not Opened"', 'That\'s expected, and nothing is wrong with your file. Click Done, not Move to Trash. Then follow the three steps above.', 'dialog'],
         ['Terminal says "No such file or directory"', 'Check there is a space after bash, and drag the Start Lab on Mac file itself, not the folder. Then press Return again.'],
@@ -54,9 +54,9 @@
         ['My browser didn\'t open', 'Find the line in Terminal that starts with http://127.0.0.1 and copy all of it into your browser\'s address bar. Don\'t share that link: it\'s private to your laptop.'],
         ['Something else is on the screen', 'Paste what Terminal says into the box below.', 'error-box']] },
     { id: 'opened', title: 'Check that it\'s the lab', mock: 'lab',
-      say: ['Look at the top of the new browser tab. The lab version has a green strip under the menu, and its menu starts with Set up.', 'Keep the Terminal window open while you use the lab. Closing it stops the lab; your models and results stay on your laptop.'],
-      done: 'I see the green strip',
-      other: [['The strip is yellow and says "Website version"', 'That tab is the website, not the lab. Go back to Terminal, copy the line that starts with http://127.0.0.1, and paste it into your browser\'s address bar.'],
+      say: ['Look at the top of the new browser tab. The lab has a solid green bar under the menu that says "The lab is running on this laptop", its address starts with 127.0.0.1, and its menu starts with Set up.', 'Keep the Terminal window open while you use the lab. Closing it stops the lab; your models and results stay on your laptop.'],
+      done: 'I see the green bar',
+      other: [['The strip is yellow and says "You\'re on the public website"', 'That tab is the website, not the lab. Go back to Terminal, copy the line that starts with http://127.0.0.1, and paste it into your browser\'s address bar.'],
         ['The page says it cannot reach the Lab Helper', 'The Terminal window was closed, or the lab stopped. Do step 3 again. It opens a new private link.']] },
   ];
   const WIN_STEPS = [
@@ -94,9 +94,9 @@
         ['My browser didn\'t open', 'In PowerShell, select the line that starts with http://127.0.0.1, press Ctrl+C, and paste it into your browser\'s address bar. Don\'t share that link: it\'s private to your laptop.'],
         ['Something else is on the screen', 'Paste what PowerShell says into the box below.', 'error-box']] },
     { id: 'opened', title: 'Check that it\'s the lab', mock: 'lab',
-      say: ['Look at the top of the new browser tab. The lab version has a green strip under the menu, and its menu starts with Set up.', 'Keep the PowerShell window open while you use the lab. Closing it stops the lab; your models and results stay on your laptop.'],
-      done: 'I see the green strip',
-      other: [['The strip is yellow and says "Website version"', 'That tab is the website, not the lab. In PowerShell, copy the line that starts with http://127.0.0.1 and paste it into your browser\'s address bar.'],
+      say: ['Look at the top of the new browser tab. The lab has a solid green bar under the menu that says "The lab is running on this laptop", its address starts with 127.0.0.1, and its menu starts with Set up.', 'Keep the PowerShell window open while you use the lab. Closing it stops the lab; your models and results stay on your laptop.'],
+      done: 'I see the green bar',
+      other: [['The strip is yellow and says "You\'re on the public website"', 'That tab is the website, not the lab. In PowerShell, copy the line that starts with http://127.0.0.1 and paste it into your browser\'s address bar.'],
         ['The page says it cannot reach the Lab Helper', 'The PowerShell window was closed, or the lab stopped. Open PowerShell and paste the start line from step 4 again. It opens a new private link.']] },
   ];
   // Everything in the downloaded folder, as Finder lists it, so the Mac drawing matches what students really see.
@@ -139,7 +139,7 @@ Keep this window open. Nothing changes on your laptop until you approve a step.
 Open this private launch link (do not share its token):
   <span class="hi">http://127.0.0.1:8765/#t=…</span></pre>`, 'dark'),
     lab: () => windowHtml('Local AI Lab · Set up', `<div class="mock-nav"><b>Set up</b><span>Catalog</span><span>Use it</span><span>Measure</span><span>My lab</span><span>Learn</span></div>
-      <div class="mock-strip">Lab version, running on this laptop.</div><div class="mock-page">Run AI on <em>your laptop.</em></div>`),
+      <div class="mock-strip">✓ The lab is running on this laptop.</div><div class="mock-page">Run AI on <em>your laptop.</em></div>`),
     'win-download': () => winBar('Downloads', `<div class="mock-row on"><b class="mock-icon zip"></b>${esc(folder)}<small>Compressed (zipped) Folder</small></div>`),
     extract: () => winBar('Downloads', `<div class="mock-row on"><b class="mock-icon zip"></b>${esc(folder)}<small>Compressed (zipped) Folder</small></div>
       <div class="mock-menu"><span>Open</span><span class="pick">Extract All…</span><span>Copy</span><span>Show more options</span></div>`)
@@ -192,11 +192,11 @@ Open this private launch link (do not share its token):
           ${s.id === 'python' ? '<p><a class="btn small" href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer">Get Python from python.org</a></p>' : ''}
           ${s.id === 'start' && state.os === 'windows' ? `<p><code class="cmd start-line">${esc(winLine)}</code> <button class="btn small" data-start-copy>Copy</button></p>
             <p class="small muted">This line is for the lab in Downloads with its usual name. If PowerShell can't find the file, open "I see something else".</p>` : ''}
-          ${s.todo ? `<ol class="start-todo">${s.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
-          ${s.id === 'start' && state.os === 'mac' ? `<details class="start-shortcut"><summary>Shortcut if your folder is in Downloads with its usual name</summary>
-            <p>Copy this line, paste it into Terminal, and press Return. If Terminal says "No such file or directory", use the three steps above instead.</p>
-            <p><code class="cmd start-line">${esc(line)}</code> <button class="btn small" data-start-copy>Copy</button></p></details>
+          ${s.id === 'start' && state.os === 'mac' ? `<div class="start-shortcut"><p><strong>Easiest way:</strong> press Copy, click into the Terminal window, press Command and V to paste, then press Return.</p>
+            <p><code class="cmd start-line">${esc(line)}</code> <button class="btn small primary" data-start-copy>Copy</button></p>
+            <p class="small muted">This works if the folder is still in Downloads with its usual name. If Terminal says "No such file or directory", do these three steps instead:</p></div>
             ` : ''}
+          ${s.todo ? `<ol class="start-todo">${s.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
           ${s.why ? `<p class="small muted">${esc(s.why)}</p>` : ''}
           <div class="actions"><button class="btn primary" data-start-next>${esc(s.done)}</button>
             <button class="btn" data-start-other aria-expanded="${state.other}">I see something else</button>

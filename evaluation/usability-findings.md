@@ -57,3 +57,18 @@ U3 is the target user named in our scope: a student curious about local LLMs who
 - Report these as "early informal sessions with three first-time users", not as pilot results, and do not give quiz scores or completion rates from them.
 - They support an honest answer to "Did students actually learn?": beginners could reach a working chat, but setup still needs help for people who have never used a terminal, and these are the fixes.
 - Per the Thursday rule (bug fixes only), F4 is a fix that fits before the demo, and the copy changes in F10, F11 and F14 are text-only edits the team could agree to make. Everything else goes in What's next.
+
+## Fixed on Dec 2, 2026
+
+| # | What changed |
+| --- | --- |
+| F1 (partly) | The Mac start step explains Terminal and `bash` in plain words and leads with copy, paste, Return. Dragging the file is the fallback. A signed app is still on What's next. |
+| F2 | The lab's bar is solid green and says "The lab is running on this laptop"; the website's bar says "You're on the public website". Browser tab titles say which one you're on. |
+| F3 | Home explains Ollama as the free app that runs the models, installed once. |
+| F4 | The assistant answers time and date questions from the laptop's own clock and says it can't check anything live (weather, news, prices). No switch turns this off. Tests in `agent/tests/test_answers.py`. |
+| F5 (partly) | After the first reply, Set up says setup is finished and that Measure, Catalog and My lab are optional. |
+| F10, F14 | Home says what the site is for, who it's for, and exactly what stays private, with a three-step path. |
+| F11 | The memory question says it only suggests a model and downloads nothing. |
+| F12 | The Catalog lists all nine models from five families before the ready-made setups. |
+| F13 (copy) | The download says what is in the ZIP, that nothing installs when it downloads, and why it starts from Terminal or PowerShell. |
+| F15 | Home shows a card per measured model: speed, peak memory in GiB and as a share of the laptop's RAM, CPU, and GPU marked "not measured", with unmeasured models listed. CPU was added to `measured-data.js` by `scripts/sync_portal_data.py`. |

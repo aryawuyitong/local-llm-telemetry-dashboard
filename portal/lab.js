@@ -656,7 +656,8 @@ async function runAll() {
 
 function renderTry() {
   if ($('#try-input')) return;
-  $('#try-body').innerHTML = `<p>${esc(state.model)} is running on this laptop. Ask it anything; nothing leaves your computer.</p>
+  $('#try-body').innerHTML = `<p class="note ok"><strong>Setup is finished.</strong> ${esc(state.model)} is running on this laptop. From now on, <strong>Use it</strong> is where you chat. Measure, Catalog and My lab are optional extras.</p>
+    <p>Ask it anything; nothing leaves your computer.</p>
     <div class="row"><textarea id="try-input" rows="2" placeholder="Explain what RAM is in two sentences."></textarea>
       <button class="btn primary" data-try>Send</button></div>
     <div id="try-out"></div>
