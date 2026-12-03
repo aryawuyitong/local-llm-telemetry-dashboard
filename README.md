@@ -259,7 +259,7 @@ Team 14, CMU Heinz College.
 
 | Member | GitHub | Bio |
 | --- | --- | --- |
-| Rohan Suri | [@RohanSuri214](https://github.com/RohanSuri214) | Master's student in AI Systems Management at CMU Heinz College, with interests in LLM agents and AI systems. |
+| Rohan Suri | [@RohanSuri214](https://github.com/RohanSuri214) | Master's student in AI Systems Management at CMU Heinz College, with interests in AI systems. |
 | Yitong Wu | [@aryawuyitong](https://github.com/aryawuyitong) | Master student with a background in machine learning, with interests in RL and NLP |
 | Samuel McMillan | [@Samuel8M](https://github.com/Samuel8M) | _Add a one-line bio._ |
 | Yichen (Gloria) Wang | [@yichenw4](https://github.com/yichenw4) | Master's student in AI Systems Management at CMU Heinz College, bringing product development and design experience to AI product work. |
