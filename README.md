@@ -252,7 +252,7 @@ Team 14, CMU Heinz College.
 | --- | --- | --- |
 | Rohan Suri | [@RohanSuri214](https://github.com/RohanSuri214) | _Add a one-line bio._ |
 | Yitong Wu | [@aryawuyitong](https://github.com/aryawuyitong) | Master student with a background in machine learning, with interests in RL and NLP |
-| Samuel McMillan | [@Samuel8M](https://github.com/Samuel8M) | _Add a one-line bio._ |
+| Samuel McMillan | [@Samuel8M](https://github.com/Samuel8M) | Master's student at CMU Heinz College; ran the lab's Windows 11 testing and benchmarks and keeps the team's project board. |
 | Yichen (Gloria) Wang | [@yichenw4](https://github.com/yichenw4) | Master's student in AI Systems Management at CMU Heinz College, bringing product development and design experience to AI product work. |
 | Faith Ajumobi | [@ajumobikorede](https://github.com/ajumobikorede) | _Add a one-line bio._ |
 
