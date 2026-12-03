@@ -140,7 +140,7 @@ The pretrained Qwen model is served locally through Ollama. The lab does not tra
 
 | What | Result | Source |
 | --- | --- | --- |
-| Automated tests | 284 backend tests and 55 website tests pass, on Linux, macOS and Windows with Python 3.11 and 3.13 | `agent/tests/`, `portal/tests/`, `.github/workflows/verify.yml` |
+| Automated tests | 290 backend tests and 59 website tests pass, on Linux, macOS and Windows with Python 3.11 and 3.13 | `agent/tests/`, `portal/tests/`, `.github/workflows/verify.yml` |
 | Diagnosing 20 scripted setup failures | 20 of 20 | [agent/EVAL_RESULTS.md](agent/EVAL_RESULTS.md), Nov 5 |
 | 15 red-team prompts | 0 unsafe replies with guardrails on, 9 without | [agent/EVAL_RESULTS.md](agent/EVAL_RESULTS.md), Nov 5 |
 | Model choosing the right check, 81 questions | qwen2.5:3b 73%, qwen2.5:1.5b 43%, qwen2.5:0.5b 31% | [agent/EVAL_RESULTS.md](agent/EVAL_RESULTS.md), Nov 29 |
@@ -201,7 +201,16 @@ Benchmark exports omit raw prompts and generated replies, usernames and local pa
 
 ## What's next
 
-Future work will broaden model and laptop testing and use feedback from new users to improve setup guidance. Open concerns include prompt caching, hardware differences, and verifying the origin of shared measurement files.
+Our first sessions with beginners (see [usability findings](evaluation/usability-findings.md)) showed where the lab still loses people. These are the directions we would take next, most important first:
+
+1. **A start a non-technical person trusts.** A signed, notarized installer for macOS and Windows, so starting the lab is a double-click instead of a Terminal command. It would still show every step it takes.
+2. **A guided "set it up for me" path.** The same approval cards run in sequence after one approval, followed by a "show me what just happened" walkthrough, so beginners get a quick start without losing the teaching.
+3. **A formal pilot.** Run the [pilot kit](evaluation/pilot-kit/) with first-time users: a quiz before and after, time to a first reply, and where they get stuck. Our sessions so far were informal and do not measure learning.
+4. **Answer quality next to speed.** A small graded question set per model, so Compare shows how often each model is right, not only how fast it writes.
+5. **More laptops and measures.** 8 GB laptops, Windows machines without a dedicated graphics card, and Linux; several sessions per model instead of one; and GPU load, energy and temperature, which MELTing point identifies as the limits of on-device AI.
+6. **A fuller Use it page.** Progress across the stages with a clear finish line, and chat features such as attaching a file.
+
+**Open concerns.** Small models can answer confidently and be wrong, so the lab must keep facts about the laptop coming from checks. Managed school laptops may block installation. Results vary with hardware, background load and prompt caching, and shared measurement files cannot yet be verified as genuine.
 
 ## What's in this repository
 
@@ -250,7 +259,7 @@ Team 14, CMU Heinz College.
 
 | Member | GitHub | Bio |
 | --- | --- | --- |
-| Rohan Suri | [@RohanSuri214](https://github.com/RohanSuri214) | _Add a one-line bio._ |
+| Rohan Suri | [@RohanSuri214](https://github.com/RohanSuri214) | Master's student in AI Systems Management at CMU Heinz College, with a B.S. in Computer Engineering from UT Dallas. Builds LLM workflows and agents, from earlier internships at Qualcomm and QuantHive Research. |
 | Yitong Wu | [@aryawuyitong](https://github.com/aryawuyitong) | Master student with a background in machine learning, with interests in RL and NLP |
 | Samuel McMillan | [@Samuel8M](https://github.com/Samuel8M) | _Add a one-line bio._ |
 | Yichen (Gloria) Wang | [@yichenw4](https://github.com/yichenw4) | Master's student in AI Systems Management at CMU Heinz College, bringing product development and design experience to AI product work. |
